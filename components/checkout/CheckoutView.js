@@ -243,6 +243,16 @@ export default function CheckoutView({ user = null, addresses = [] }) {
                       <span className="fee">{fee}</span>
                     </label>
                   ))}
+                  <p className="lx-hint" style={{ lineHeight: 1.7, marginBottom: '1rem' }}>
+                    Estimated delivery <b>{(() => {
+                      const add = (days) => {
+                        const d = new Date(); let n = 0;
+                        while (n < days) { d.setDate(d.getDate() + 1); if (d.getDay() !== 0) n += 1; }
+                        return d.toLocaleDateString('en-PK', { weekday: 'short', day: 'numeric', month: 'short' });
+                      };
+                      return `${add(2)} – ${add(5)}`;
+                    })()}</b> · insured, signature on arrival. Cash on Delivery — nothing is charged now.
+                  </p>
                   {cart.freeAbove && (cart.subtotal - (cart.discount || 0)) >= cart.freeAbove
                     ? <p className="lx-alert gold" role="status"><Check size={18} /><span>Your order qualifies for complimentary standard shipping.</span></p>
                     : null}

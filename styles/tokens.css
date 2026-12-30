@@ -1,42 +1,128 @@
+/* ════════════════════════════════════════════════════════════════════
+   AUREVÉ WATCHES — design tokens (single source of truth)
+   Canonical palette (exact, do not drift):
+     Deep Emerald   #05291F   Royal Emerald  #073B2E
+     Midnight Green #031C16   Champagne Gold #C9A85C
+     Antique Gold   #A88B4D   Warm Ivory     #F1E8D6
+     Soft Cream     #E9DFC9   Dark Charcoal  #151A17
+     Muted Text     #777568
+   Legacy token names are remapped onto this palette below so every
+   existing surface (home / shop / auth / account / admin) inherits the
+   new identity without markup changes. A few *derived* tints/shades are
+   used only where the exact palette cannot do the job alone:
+     · light card surface must sit lighter than the ivory page, or
+       light-on-light separation disappears;
+     · small gold/muted text on ivory needs a deepened shade for AA
+       (exact Champagne on Warm Ivory is 1.87:1, Antique 2.67:1,
+       Muted Text 3.81:1 — all fail small-text AA);
+     · muted text on midnight needs a lightened shade (exact Muted
+       Text on Midnight Green is 3.83:1).
+   Verified contrast (WCAG relative luminance):
+     Warm Ivory on Deep Emerald 12.84 · on Royal 10.31 · on Midnight 14.60
+     Champagne on Deep 6.88 · on Midnight 7.82 · on Royal 5.52
+     Antique on Deep 4.81 · Charcoal on Warm Ivory 14.47 · on Soft Cream 13.31
+     Charcoal on Champagne 7.75 · Deep Emerald on Warm Ivory 12.84
+     --gold-muted #75602F on Warm Ivory 4.97 · on Soft Cream 4.57
+     --muted-dark #575549 on Warm Ivory 6.16 · on Soft Cream 5.66
+   ════════════════════════════════════════════════════════════════════ */
 :root{
-  /* AUREVÉ® blueprint palette — exact tokens */
-  --emerald:#063D32;            /* Emerald */
-  --deep-forest:#021F19;        /* Deep Forest */
-  --dark-emerald:#041A15;       /* Dark Emerald */
-  --gold:#D6B36A;               /* Gold */
-  --light-gold:#E8CE91;         /* Light Gold */
-  --warm-ivory:#EAE2D3; --warm-cream:#EAE2D3; --champagne-token:#E8CE91; --charcoal:#111714;         /* Warm Ivory */
-  --muted-ivory:#E0D6C2;        /* Muted Ivory */
-  --soft-surface:#EEE8DC;       /* Soft Surface */
-  --text-primary:#111714;       /* Primary Text */
-  --text-secondary:#9B9B8B;     /* Secondary Text */
-  --border:rgba(214,179,106,0.24);
-  /* Legacy aliases remapped onto the blueprint palette (names kept so
-     admin/auth/account surfaces keep working unchanged). Light surfaces
-     step Warm Ivory (page) -> Soft Surface (cards) -> Muted Ivory (bands)
-     so light-on-light keeps visible separation without bright white. */
-  --emerald-2:#063D32; --deep-emerald:var(--dark-emerald);
-  --forest:var(--deep-forest); --deep:var(--deep-forest); --surface:var(--dark-emerald);
-  --gold-light:var(--light-gold); --champagne:var(--light-gold);
-  --gold-muted:#75571F; /* deepened gold for small text on ivory (AA contrast) */
-  --ivory:var(--warm-ivory); --ivory-2:var(--muted-ivory);
-  --cream:var(--warm-ivory); --paper:var(--soft-surface); --white:var(--soft-surface);
-  --ink:var(--text-primary); --muted:var(--text-secondary); --muted-dark:#5C5C4E; /* deepened muted for small text on cream (AA) */
-  --line:var(--border); --line-soft:rgba(6,61,50,.16); --line-strong:rgba(214,179,106,.45);
-  --grad-gold:linear-gradient(120deg,#A98B50,#D6B36A 45%,#E8CE91 70%,#D6B36A);
-  --grad-emerald:radial-gradient(120% 140% at 80% 0%,#063D32 0%,#041A15 45%,#021F19 100%);
-  --grad-forest:linear-gradient(180deg,#041A15 0%,#021F19 100%);
-  --font-display:'Cormorant Garamond',Georgia,serif;
-  --font-head:'Playfair Display',Georgia,serif;
-  --font-body:'Inter',system-ui,sans-serif; --font-utility:'Manrope',system-ui,sans-serif;
-  --fs-display:clamp(2.7rem,6.8vw,5.6rem); --fs-h1:clamp(2.1rem,4.5vw,3.6rem);
-  --fs-h2:clamp(1.75rem,3.4vw,2.8rem); --fs-h3:clamp(1.25rem,2.2vw,1.7rem);
-  --fs-body:1rem; --fs-small:.875rem; --fs-eyebrow:.7rem;
-  --sp-1:.5rem; --sp-2:1rem; --sp-3:1.5rem; --sp-4:2.5rem; --sp-5:4rem; --sp-6:6.5rem;
+  /* ── Canonical palette (exact) ── */
+  --emerald-deep:#05291F;       /* Deep Emerald */
+  --emerald-royal:#073B2E;      /* Royal Emerald */
+  --midnight-green:#031C16;     /* Midnight Green */
+  --champagne-gold:#C9A85C;     /* Champagne Gold */
+  --antique-gold:#A88B4D;       /* Antique Gold */
+  --warm-ivory:#F1E8D6;         /* Warm Ivory */
+  --soft-cream:#E9DFC9;         /* Soft Cream */
+  --dark-charcoal:#151A17;      /* Dark Charcoal */
+  --muted-text:#777568;         /* Muted Text */
+
+  /* ── Derived tints/shades (palette-based, see header note) ── */
+  --champagne-light:color-mix(in srgb,var(--champagne-gold) 68%,var(--warm-ivory));
+  --surface-raised:color-mix(in srgb,var(--warm-ivory) 58%,#FFFFFF);
+  --gold-muted:#75602F;
+  --muted-dark:#575549;
+  --muted-on-dark:color-mix(in srgb,var(--muted-text) 42%,var(--warm-ivory));
+
+  /* ── Legacy names remapped (audit: no light-on-light) ──
+     Greens: --emerald is the primary action/text green (Royal);
+     --forest/--deep are the darkest grounds (Midnight);
+     --deep-emerald/--surface sit between them (Deep).
+     Lights step Warm Ivory (page) -> raised tint (cards) -> Soft Cream
+     (bands/secondary), so adjacent light surfaces always separate.
+     --cream is used both as text on dark and as the top stop of light
+     card gradients; Soft Cream satisfies both (11.81 on Deep). */
+  --emerald:var(--emerald-royal);
+  --emerald-2:var(--emerald-deep);
+  --deep-forest:var(--midnight-green);
+  --dark-emerald:var(--emerald-deep);
+  --deep-emerald:var(--emerald-deep);
+  --forest:var(--midnight-green);
+  --deep:var(--midnight-green);
+  --surface:var(--emerald-deep);
+  --gold:var(--champagne-gold);
+  --light-gold:var(--champagne-light);
+  --gold-light:var(--champagne-light);
+  --champagne:var(--champagne-light);
+  --champagne-token:var(--champagne-gold);
+  --ivory:var(--warm-ivory);
+  --ivory-2:var(--soft-cream);
+  --muted-ivory:var(--soft-cream);
+  --warm-cream:var(--soft-cream);
+  --cream:var(--soft-cream);
+  --soft-surface:var(--surface-raised);
+  --paper:var(--surface-raised);
+  --white:var(--surface-raised);
+  --charcoal:var(--dark-charcoal);
+  --text-primary:var(--dark-charcoal);
+  --ink:var(--dark-charcoal);
+  --text-secondary:var(--muted-text);
+  --muted:var(--muted-on-dark); /* audited: --muted is only used on dark grounds */
+
+  /* ── Lines / gradients / shadows ── */
+  --border:rgba(201,168,92,.28);
+  --line:var(--border);
+  --line-soft:rgba(7,59,46,.16);
+  --line-strong:rgba(201,168,92,.5);
+  --grad-gold:linear-gradient(120deg,#A88B4D,#C9A85C 45%,#DEC78E 70%,#C9A85C);
+  --grad-emerald:radial-gradient(120% 140% at 80% 0%,#073B2E 0%,#05291F 45%,#031C16 100%);
+  --grad-forest:linear-gradient(180deg,#05291F 0%,#031C16 100%);
+  --grad-ivory:linear-gradient(180deg,#F1E8D6 0%,#E9DFC9 100%);
+  --shadow:0 30px 70px -28px rgba(3,28,22,.45);
+  --shadow-sm:0 14px 34px -16px rgba(3,28,22,.35);
+  --shadow-gold:0 18px 44px -18px rgba(168,139,77,.55);
+
+  /* ── Typography: serif display / sans UI ── */
+  --font-display:'Cormorant Garamond',Georgia,'Times New Roman',serif;
+  --font-head:'Playfair Display',Georgia,'Times New Roman',serif;
+  --font-body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-utility:'Manrope',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --fs-display:clamp(2.7rem,6.8vw,5.6rem);
+  --fs-h1:clamp(2.1rem,4.5vw,3.6rem);
+  --fs-h2:clamp(1.75rem,3.4vw,2.8rem);
+  --fs-h3:clamp(1.25rem,2.2vw,1.7rem);
+  --fs-h4:1.05rem;
+  --fs-lead:clamp(1.02rem,1.6vw,1.18rem);
+  --fs-body:1rem;
+  --fs-small:.875rem;
+  --fs-caption:.78rem;
+  --fs-eyebrow:.7rem;
+  --lh-display:1.04; --lh-head:1.16; --lh-body:1.65;
+  --tracking-eyebrow:.34em; --tracking-ui:.16em; --tracking-display:.01em;
+
+  /* ── Spacing / layout / shape ── */
+  --sp-1:.5rem; --sp-2:1rem; --sp-3:1.5rem; --sp-4:2.5rem;
+  --sp-5:4rem; --sp-6:6.5rem; --sp-7:9rem;
+  --section-y:clamp(4rem,8vw,6.5rem);
   --container:1320px; --container-wide:1560px; --container-narrow:820px;
-  --radius:6px; --radius-sm:4px; --radius-lg:10px;
-  --shadow:0 30px 70px -28px rgba(2,31,25,.45); --shadow-sm:0 14px 34px -16px rgba(2,31,25,.35);
-  --shadow-gold:0 18px 44px -18px rgba(169,139,80,.55);
-  --ease:cubic-bezier(.22,1,.36,1); --dur:.45s;
-  --z-nav:60; --z-drawer:80; --z-modal:90; --z-toast:120; --z-preloader:300;
+  --radius:6px; --radius-sm:4px; --radius-lg:10px; --radius-pill:999px;
+
+  /* ── Motion ── */
+  --ease:cubic-bezier(.22,1,.36,1);
+  --ease-inout:cubic-bezier(.65,0,.35,1);
+  --dur-fast:.25s; --dur:.45s; --dur-slow:.8s;
+
+  /* ── Stacking ── */
+  --z-nav:60; --z-drawer:80; --z-modal:90; --z-progress:110;
+  --z-toast:120; --z-preloader:300; --z-skip:400;
 }

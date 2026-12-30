@@ -24,7 +24,10 @@ export async function GET() {
     const payload = {
       exportedAt: new Date().toISOString(),
       account: {
-        name: user.name, email: user.email, phone: user.phone || '',
+        name: user.name, firstName: user.firstName || '', lastName: user.lastName || '',
+        displayName: user.displayName || '',
+        dateOfBirth: user.dateOfBirth || null,
+        email: user.email, phone: user.phone || '',
         emailVerified: !!user.emailVerified, memberSince: user.createdAt,
         settings: prefsOf(user),
       },

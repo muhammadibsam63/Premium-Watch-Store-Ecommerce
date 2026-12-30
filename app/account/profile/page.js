@@ -19,7 +19,13 @@ export default async function ProfilePage() {
         <p>Keep your name, picture and phone current for smooth delivery and warranty care.</p>
       </div>
       <ProfileForm
-        user={{ ...publicUser(user), avatarUrl: user?.avatarUrl || '' }}
+        user={{
+          ...publicUser(user), avatarUrl: user?.avatarUrl || '',
+          firstName: user?.firstName || '', lastName: user?.lastName || '',
+          displayName: user?.displayName || '',
+          dateOfBirth: user?.dateOfBirth ? new Date(user.dateOfBirth).toISOString().slice(0, 10) : '',
+          pendingEmail: user?.pendingEmail || '',
+        }}
         uploadConfigured={uploadConfigured}
         memberSince={fmtDate(user.createdAt)}
       />

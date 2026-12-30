@@ -7,6 +7,7 @@ import {
   ProductRow, RecentlyViewed, TrustSection, MaterialsSection, InstagramSection,
   NewsletterSection, MarqueeStrip, FinalCTA, SectionHead,
   SignatureEmerald, AutomaticShowcase, ChronographShowcase, EditorialCampaign,
+  SignatureCollections, FeaturedCollections, ComposingPromo,
 } from '@/components/HomeSections';
 import { getProducts, getCollections, getHeroSlides, getApprovedReviews, getSettings, getJournal, ratingMap, serialize } from '@/lib/data';
 import { connectDB } from '@/lib/db';
@@ -39,7 +40,7 @@ export default async function HomePage() {
     featuredSlugs.length
       ? getProducts({ slug: { $in: featuredSlugs } }, {}, 24)
       : getProducts({ featured: true }, { createdAt: -1 }, 4),
-    getProducts({ bestseller: true }, { soldCount: -1 }, 4),
+    getProducts({ bestseller: true }, { soldCount: -1 }, 8),
     getProducts({ newArrival: true }, { createdAt: -1 }, 4),
     getProducts({ limited: true }, { createdAt: -1 }, 4),
     getApprovedReviews(3), getJournal(3),
@@ -51,7 +52,12 @@ export default async function HomePage() {
   const featured = featuredSlugs.length
     ? featuredSlugs.map((slug) => featuredRaw.find((x) => x.slug === slug)).filter(Boolean).slice(0, 4)
     : featuredRaw;
-  const allSlugs = [...featured, ...bestsellers, ...newArrivals, ...limited, ...signature, ...automatics].map((p) => p.slug);
+  const signatureWatches = [...bestsellers];
+  for (const p of [...featured, ...signature, ...newArrivals]) {
+    if (signatureWatches.length >= 8) break;
+    if (!signatureWatches.some((x) => x.slug === p.slug)) signatureWatches.push(p);
+  }
+  const allSlugs = [...featured, ...signatureWatches, ...newArrivals, ...limited, ...signature, ...automatics].map((p) => p.slug);
   const ratings = await ratingMap([...new Set(allSlugs)]);
   const instaImgs = [...new Set([...featured, ...bestsellers, ...newArrivals].map((p) => p.images?.[0]?.url).filter(Boolean))];
   const orderedCollections = collectionSlugs.length
@@ -67,29 +73,10 @@ export default async function HomePage() {
 
   const sections = {
     collections: (
-      <>{      orderedCollections.length > 0 && (
-              <section className="section collections-section" id="collections">
-                <div className="container-wide">
-                  <SectionHead eyebrow="Collections" title="Composed in Emerald Royal" href="/collections" cta="All Collections" />
-                  <div className="collection-grid">
-                    {orderedCollections.map((c, i) => (
-                      <Reveal key={c.slug} delay={i * 0.08} variant={i === 0 ? 'mask' : 'up'} className={`collection-cell cell-${i}`}>
-                        <Link href={`/collections/${c.slug}`} className="collection-card">
-                          {c.image && <img src={c.image} alt={DISPLAY_NAMES[c.slug] || c.name} loading="lazy" />}
-                          <span className="cc-index">{String(i + 1).padStart(2, '0')}</span>
-                          <div className="cc-body">
-                            <span className="eyebrow">{c.tagline}</span>
-                            <h3>{DISPLAY_NAMES[c.slug] || c.name}</h3>
-                            {c.description && <p className="cc-desc">{c.description}</p>}
-                            <span className="cc-cta">Discover <ArrowRight size={15} /></span>
-                          </div>
-                        </Link>
-                      </Reveal>
-                    ))}
-                  </div>
-                </div>
-              </section>
-            )}</>
+      <>
+        <SignatureCollections collections={collections} />
+        <FeaturedCollections collections={orderedCollections} />
+      </>
     ),
     featured: (
       <>{      (
@@ -106,7 +93,7 @@ export default async function HomePage() {
                 <div className="container-wide craft-layout">
                   <Reveal variant="mask" className="craft-media-wrap">
                     <div className="craft-media">
-                      <img src="/images/skeleton.jpg" alt="AUREVÉ skeleton movement, finished by hand" loading="lazy" />
+                      <img src="/images/skeleton.jpg" alt="AUREVÉ skeleton reference, finished by hand" loading="lazy" />
                       <img className="craft-media-inset" src="/images/goldDate.jpg" alt="Champagne gold AUREVÉ reference" loading="lazy" />
                       <span className="craft-frame" aria-hidden="true" />
                     </div>
@@ -115,18 +102,18 @@ export default async function HomePage() {
                     <span className="eyebrow" style={{ color: 'var(--gold-light)' }}>Craftsmanship</span>
                     <h2 className="craft-title">Finished by Hand.<br /><em>Inspected Twice.</em></h2>
                     <p className="muted craft-lead">
-                      Every AUREVÉ reference passes through the hands of our watchmakers — dial lacquered,
-                      hands set, movement regulated, case polished — then inspected again before it is
-                      sealed for its owner.
+                      Every AUREVÉ reference is finished by hand and inspected again before it is
+                      sealed for its owner — sapphire crystal over the dial, movement regulated,
+                      case polished to a quiet mirror.
                     </p>
                     <ul className="feature-list">
                       <li>
                         <span className="fi"><i className="fa-solid fa-gem" aria-hidden="true" /></span>
-                        <div><strong>Sapphire &amp; Hand Finishing</strong><p className="muted small">Mirror-polished bevels and anti-reflective sapphire on every reference.</p></div>
+                        <div><strong>Sapphire &amp; Hand Finishing</strong><p className="muted small">Sapphire crystal on every reference, cases finished by hand.</p></div>
                       </li>
                       <li>
                         <span className="fi"><i className="fa-solid fa-gears" aria-hidden="true" /></span>
-                        <div><strong>Regulated Movements</strong><p className="muted small">Automatic calibres timed in five positions before casing.</p></div>
+                        <div><strong>Regulated Movements</strong><p className="muted small">Automatic and manual calibres regulated and inspected before casing.</p></div>
                       </li>
                       <li>
                         <span className="fi"><i className="fa-solid fa-certificate" aria-hidden="true" /></span>
@@ -134,8 +121,8 @@ export default async function HomePage() {
                       </li>
                     </ul>
                     <div className="craft-stats">
-                      <div><Counter value={5} /><span>Regulation Positions</span></div>
-                      <div><Counter value={2} suffix="-Year" /><span>International Warranty</span></div>
+                      <div><Counter value={300} suffix="m" /><span>Maximum Water Resistance</span></div>
+                      <div><Counter value={2} suffix="-Year" /><span>Warranty</span></div>
                       <div><Counter value={14} suffix="-Day" /><span>Returns &amp; Exchanges</span></div>
                     </div>
                     <Magnetic><Link className="btn btn-gold" href="/craftsmanship">Inside the Atelier <ArrowRight size={15} /></Link></Magnetic>
@@ -147,7 +134,7 @@ export default async function HomePage() {
     bestsellers: (
       <>{      (
               <>
-                <ProductRow title="Best Sellers" eyebrow="Most Desired" products={bestsellers} ratings={ratings} href="/shop?best=1" tone="sand" />
+                <ProductRow title="Signature Watches" eyebrow="Best Sellers · Most Desired" products={signatureWatches} ratings={ratings} href="/shop?best=1" tone="sand" limit={8} />
                 <AutomaticShowcase products={automatics} ratings={ratings} />
               </>
             )}</>
@@ -333,10 +320,11 @@ export default async function HomePage() {
     <>
       <Hero slides={slides} />
       <MarqueeStrip />
+      <ComposingPromo />
 
       {promoBanners.length > 0 && (
-        <section className="section" aria-label="Promotions" style={{ paddingTop: 0 }}>
-          <div className="container-wide" style={{ display: 'grid', gap: 16 }}>
+        <section className="section promo-band" aria-label="Promotions">
+          <div className="container-wide promo-band-grid">
             {promoBanners.map((b) => (
               <Link key={b._id} href={b.ctaHref || '/shop'} style={{ display: 'block', position: 'relative', overflow: 'hidden', borderRadius: 18 }}>
                 {b.image && <img src={b.image} alt={b.title || ''} loading="lazy" style={{ width: '100%', maxHeight: 340, objectFit: 'cover', display: 'block' }} />}

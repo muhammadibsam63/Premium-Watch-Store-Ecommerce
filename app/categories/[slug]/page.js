@@ -15,7 +15,7 @@ export default async function CategoryPage({ params }) {
   const category = await Category.findOne({ slug, active: true }).lean();
   if (!category) notFound();
   const [products, categories, collections] = await Promise.all([
-    getProducts({ categorySlugs: slug }, { featured: -1 }, 200), getCategories(), getCollections(),
+    getProducts({ categorySlugs: slug }, { featured: -1 }, 500), getCategories(), getCollections(),
   ]);
   const ratings = await ratingMap(products.map((p) => p.slug));
   const heroImg = products.find((p) => p.images?.[0]?.url)?.images[0].url;
@@ -47,7 +47,7 @@ export default async function CategoryPage({ params }) {
             ))}
           </nav>
           <ShopClient products={products} categories={categories} collections={collections} ratings={ratings}
-            initial={{ category: slug }} />
+            initial={{ category: slug }} locked={{ category: slug }} />
         </div>
       </section>
     </>

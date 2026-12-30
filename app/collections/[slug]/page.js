@@ -18,7 +18,7 @@ export default async function CollectionPage({ params }) {
   const collection = await Collection.findOne({ slug, active: true }).lean();
   if (!collection) notFound();
   const [products, categories, collections] = await Promise.all([
-    getProducts({ collectionSlug: slug }, { featured: -1 }, 200), getCategories(), getCollections(),
+    getProducts({ collectionSlug: slug }, { featured: -1 }, 500), getCategories(), getCollections(),
   ]);
   const ratings = await ratingMap(products.map((p) => p.slug));
   const others = collections.filter((c) => c.slug !== slug);
@@ -53,7 +53,7 @@ export default async function CollectionPage({ params }) {
             ))}
           </nav>
           <ShopClient products={products} categories={categories} collections={collections} ratings={ratings}
-            initial={{ collection: slug }} />
+            initial={{ collection: slug }} locked={{ collection: slug }} />
           {others.length > 0 && (
             <p style={{ textAlign: 'center', marginTop: '3rem', color: 'var(--muted-dark)' }}>
               Continue to{' '}

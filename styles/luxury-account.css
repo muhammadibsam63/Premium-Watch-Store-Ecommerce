@@ -254,3 +254,59 @@
 @media(prefers-reduced-motion:reduce){
   .acct-rec-card,.acct-coll-card,.acct-switch i::after{transition-duration:.01ms!important}
 }
+
+/* ============================================================
+   Ultimate transformation additions: profile identity, secure
+   email change, 6-stage tracking timeline, address types.
+   Palette vars come from luxury-auth.css (.acct scope).
+   ============================================================ */
+.acct-profile-name{font-family:var(--font-head);font-size:1.35rem;font-weight:600;
+  color:var(--av-emerald,#05291F);margin:0 0 .15rem}
+.acct-email-row{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+.acct-email-row .grow{flex:1;min-width:180px}
+.acct-email-row b{color:var(--av-charcoal,#151A17);overflow-wrap:anywhere}
+.acct-email-ic{width:46px;height:46px;flex:none;border-radius:50%;display:grid;place-items:center;
+  background:rgba(201,168,92,.20);color:var(--av-royal,#073B2E);font-size:1.05rem;
+  border:1px solid rgba(168,139,77,.45)}
+.acct-email-change{margin-top:1.2rem;padding:1.2rem;border-radius:14px;
+  background:rgba(241,232,214,.65);border:1px solid rgba(168,139,77,.45);
+  box-shadow:inset 0 1px 0 rgba(241,232,214,.9)}
+.acct-code-input{text-align:center;font-size:1.5rem;font-weight:700;letter-spacing:.45em;
+  font-variant-numeric:tabular-nums;max-width:280px}
+.acct-avatar-edit{display:flex;gap:1.4rem;align-items:flex-start;flex-wrap:wrap;margin-bottom:1.4rem}
+.acct-avatar-edit .acct-avatar,.acct-avatar-edit .acct-monogram{margin:0;flex:none}
+
+/* Tracking timeline: gold progress fill over the stage rail */
+.acct-steps{position:relative}
+.acct-steps-track{position:absolute;top:12px;left:calc(100%/12);right:calc(100%/12);height:2px;
+  background:rgba(168,139,77,.30);border-radius:99px;overflow:hidden}
+.acct-steps-fill{display:block;height:100%;border-radius:99px;transform-origin:left;
+  background:linear-gradient(90deg,var(--av-royal,#073B2E),var(--av-champagne,#C9A85C))}
+.acct-steps li::after{display:none}
+.acct-steps li .st-label{display:block}
+.acct-steps li .st-sub{display:block;margin-top:.2rem;font-size:.6rem;font-weight:700;
+  letter-spacing:.04em;text-transform:none;color:var(--av-muted,#777568)}
+.acct-steps li.done{color:var(--av-royal,#073B2E)}
+.acct-steps li.done::before{background:var(--av-royal,#073B2E);border-color:var(--av-royal,#073B2E)}
+.acct-steps li.current{color:#7a5f24}
+.acct-steps li.current::before{background:var(--av-champagne,#C9A85C);border-color:var(--av-antique,#A88B4D);
+  box-shadow:0 0 0 5px rgba(201,168,92,.30)}
+@media(max-width:640px){
+  .acct-steps li{font-size:.52rem;padding-top:1.35rem}
+  .acct-steps li .st-sub{font-size:.54rem}
+  .acct-email-change{padding:1rem}
+  .acct-code-input{max-width:100%}
+}
+
+/* Order tables / rows polish */
+.acct-row{border-bottom-color:rgba(168,139,77,.28)}
+.acct-row .num{color:var(--av-royal,#073B2E)}
+.acct-info div{border-bottom-color:rgba(168,139,77,.28)}
+.acct-info dt{color:var(--av-muted,#777568)}
+.acct-info dd{color:var(--av-emerald,#05291F)}
+.acct-filter button{color:var(--av-royal,#073B2E);background:rgba(241,232,214,.7);
+  border-color:rgba(168,139,77,.5)}
+.acct-filter button.active{background:var(--av-emerald,#05291F);color:var(--av-champagne,#C9A85C);
+  border-color:var(--av-emerald,#05291F)}
+.acct-addr-card.is-default{border-color:rgba(168,139,77,.85);
+  box-shadow:0 0 0 1px rgba(201,168,92,.55),0 24px 50px -28px rgba(3,28,22,.45)}

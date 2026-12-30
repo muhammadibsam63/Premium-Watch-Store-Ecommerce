@@ -8,7 +8,7 @@ export const metadata = { title: 'Shop Luxury Watches', description: 'Browse AUR
 export default async function ShopPage({ searchParams }) {
   const sp = await searchParams;
   const [products, categories, collections] = await Promise.all([
-    getProducts({}, { featured: -1, createdAt: -1 }, 200), getCategories(), getCollections(),
+    getProducts({}, { featured: -1, createdAt: -1 }, 500), getCategories(), getCollections(),
   ]);
   const ratings = await ratingMap(products.map((p) => p.slug));
   const inStock = products.filter((p) => p.stock > 0).length;
@@ -32,6 +32,16 @@ export default async function ShopPage({ searchParams }) {
             <div><b>{inStock}</b><span>In the Atelier</span></div>
             <div><b>COD</b><span>Pay on Arrival</span></div>
           </div>
+          {collections.filter((c) => c.image).length > 0 && (
+            <nav className="lx-hero-photos" aria-label="Collections">
+              {collections.filter((c) => c.image).slice(0, 4).map((c) => (
+                <Link key={c.slug} href={`/collections/${c.slug}`}>
+                  <img src={c.image} alt={c.name} loading="lazy" />
+                  <span>{c.name}</span>
+                </Link>
+              ))}
+            </nav>
+          )}
         </div>
       </section>
       <section className="lx-section tight">
@@ -40,12 +50,15 @@ export default async function ShopPage({ searchParams }) {
               genuine products behind it (verified against the catalogue). */}
           <nav className="lx-catnav" aria-label="Shop by category" style={{ paddingTop: 0, marginBottom: '1.6rem' }}>
               <Link href="/shop" className={!sp.category && !sp.new && !sp.best && !sp.featured ? 'active' : ''}>All Pieces</Link>
-              <Link href="/categories/mens-watches">Men’s Watches</Link>
-              <Link href="/categories/womens-watches">Women’s Watches</Link>
-              <Link href="/categories/automatic-watches">Automatic</Link>
-              <Link href="/categories/chronograph">Chronograph</Link>
-              <Link href="/categories/minimalist">Minimalist</Link>
-              <Link href="/categories/limited-edition">Limited Edition</Link>
+              {[...categories]
+                .map((c) => ({ ...c, count: products.filter((p) => p.categorySlugs?.includes(c.slug)).length }))
+                .filter((c) => c.count > 0)
+                .sort((a, b) => b.count - a.count)
+                .slice(0, 6)
+                .map((c) => (
+                  <Link key={c.slug} href={`/categories/${c.slug}`}
+                    className={sp.category === c.slug ? 'active' : ''}>{c.name}</Link>
+                ))}
               <Link href="/shop?new=1" className={sp.new === '1' ? 'active' : ''}>New Arrivals</Link>
               <Link href="/shop?best=1" className={sp.best === '1' ? 'active' : ''}>Best Sellers</Link>
               <Link href="/shop?featured=1" className={sp.featured === '1' ? 'active' : ''}>Featured</Link>

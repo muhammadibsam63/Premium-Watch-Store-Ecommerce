@@ -1,28 +1,38 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Field, api, toast, phoneOk } from '@/components/checkout/ui.js';
+import gsap from 'gsap';
+import { Field, api, post, toast, phoneOk, emailOk } from '@/components/checkout/ui.js';
 import { VerifiedBadge, ResendVerifyButton } from '@/components/VerifyActions.js';
 
-/* My Profile: name, phone, profile picture (URL — direct upload is reported
-   honestly when Cloudinary is not configured), email status and shortcuts to
-   addresses / password / security. */
+/* My Profile: first/last/display name, phone, date of birth (optional),
+   profile picture (URL — direct upload is reported honestly when Cloudinary
+   is not configured), and a secure email change: the new address must pass
+   the same real-email checks as signup and prove control with a 6-digit
+   code emailed to it before the account address moves. */
 export default function ProfileForm({ user, uploadConfigured = false, memberSince }) {
   const router = useRouter();
-  const [name, setName] = useState(user.name || '');
+  const parts = (user.name || '').trim().split(/\s+/).filter(Boolean);
+  const [firstName, setFirstName] = useState(user.firstName || parts[0] || '');
+  const [lastName, setLastName] = useState(user.lastName || parts.slice(1).join(' ') || '');
+  const [displayName, setDisplayName] = useState(user.displayName || '');
   const [phone, setPhone] = useState(user.phone || '');
+  const [dateOfBirth, setDateOfBirth] = useState(user.dateOfBirth || '');
   const [avatarUrl, setAvatarUrl] = useState(user.avatarUrl || '');
   const [marketingConsent, setMarketing] = useState(!!user.marketingConsent);
   const [busy, setBusy] = useState(false);
   const [fe, setFe] = useState({});
-  const initial = (name || user.name || 'A').trim().charAt(0).toUpperCase() || 'A';
+  const shownName = displayName.trim() || [firstName, lastName].filter(Boolean).join(' ') || user.name || '';
+  const initial = (shownName || 'A').trim().charAt(0).toUpperCase() || 'A';
   const previewOk = /^https:\/\/[^\s]+$/i.test(avatarUrl.trim());
+  const today = new Date().toISOString().slice(0, 10);
 
   async function submit(e) {
     e.preventDefault();
     const f = {};
-    if (name.trim().length < 2) f.name = 'Enter your full name.';
+    if (!firstName.trim()) f.firstName = 'Enter your first name.';
     if (phone && !phoneOk(phone)) f.phone = 'Enter a valid phone number.';
+    if (dateOfBirth && dateOfBirth > today) f.dateOfBirth = 'Date of birth cannot be in the future.';
     if (avatarUrl.trim() && !previewOk) f.avatarUrl = 'Profile picture must be an https image URL.';
     setFe(f);
     if (Object.keys(f).length) return;
@@ -30,7 +40,11 @@ export default function ProfileForm({ user, uploadConfigured = false, memberSinc
     try {
       await api('/api/account/profile', {
         method: 'PATCH',
-        body: JSON.stringify({ name: name.trim(), phone: phone.trim(), avatarUrl: avatarUrl.trim(), marketingConsent }),
+        body: JSON.stringify({
+          firstName: firstName.trim(), lastName: lastName.trim(),
+          displayName: displayName.trim(), phone: phone.trim(),
+          dateOfBirth, avatarUrl: avatarUrl.trim(), marketingConsent,
+        }),
       });
       toast('Profile saved.');
       router.refresh();
@@ -46,6 +60,10 @@ export default function ProfileForm({ user, uploadConfigured = false, memberSinc
             ? <img className="acct-avatar" src={avatarUrl.trim()} alt="Profile picture preview" />
             : <div className="acct-monogram" aria-hidden="true">{initial}</div>}
           <div style={{ flex: 1, minWidth: 230 }}>
+            <p className="acct-profile-name">{shownName || 'Your name'}</p>
+            <p className="acct-muted acct-small" style={{ margin: '0 0 .8rem' }}>
+              {user.email}{memberSince ? ` · Member since ${memberSince}` : ''}
+            </p>
             <Field label="Profile picture URL" error={fe.avatarUrl} htmlFor="profile-avatar"
               hint={uploadConfigured
                 ? 'Paste an https image URL. It appears in your account sidebar and overview.'
@@ -63,35 +81,30 @@ export default function ProfileForm({ user, uploadConfigured = false, memberSinc
         </div>
 
         <div className="acct-form-grid">
-          <Field label="Full name" error={fe.name} htmlFor="profile-name">
-            <input id="profile-name" className="input" autoComplete="name" value={name}
-              aria-invalid={!!fe.name || undefined} onChange={(e) => setName(e.target.value)} />
+          <Field label="First name" error={fe.firstName} htmlFor="profile-first">
+            <input id="profile-first" className="input" autoComplete="given-name" value={firstName}
+              aria-invalid={!!fe.firstName || undefined} onChange={(e) => setFirstName(e.target.value)} />
+          </Field>
+          <Field label="Last name" htmlFor="profile-last">
+            <input id="profile-last" className="input" autoComplete="family-name" value={lastName}
+              onChange={(e) => setLastName(e.target.value)} />
+          </Field>
+          <Field label="Display name (optional)" htmlFor="profile-display"
+            hint="Shown across your account. Leave blank to use your first and last name.">
+            <input id="profile-display" className="input" autoComplete="nickname" value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)} placeholder={shownName} />
           </Field>
           <Field label="Phone" error={fe.phone} htmlFor="profile-phone">
             <input id="profile-phone" className="input" type="tel" autoComplete="tel" value={phone}
               aria-invalid={!!fe.phone || undefined} onChange={(e) => setPhone(e.target.value)}
               placeholder="+92 3XX XXXXXXX" />
           </Field>
+          <Field label="Date of birth (optional)" error={fe.dateOfBirth} htmlFor="profile-dob">
+            <input id="profile-dob" className="input" type="date" autoComplete="bday" value={dateOfBirth}
+              max={today} aria-invalid={!!fe.dateOfBirth || undefined}
+              onChange={(e) => setDateOfBirth(e.target.value)} />
+          </Field>
         </div>
-
-        <Field label="Email address" htmlFor="profile-email"
-          hint="Email cannot be changed here. Contact the Support Center if you need to update it.">
-          <input id="profile-email" className="input" type="email" value={user.email} disabled readOnly />
-        </Field>
-        <p style={{ margin: '0 0 1.1rem' }}>
-          <VerifiedBadge verified={!!user.emailVerified} />{' '}
-          <span className="acct-muted acct-small">
-            {user.emailVerified
-              ? `Email verified${memberSince ? ` · Member since ${memberSince}` : ''}`
-              : 'Email not verified yet — checkout unlocks once you confirm it.'}
-          </span>
-          {!user.emailVerified ? (
-            <span className="acct-acts" style={{ marginTop: '.7rem' }}>
-              <a className="btn btn-gold" href="/verify-email">Enter Verification Code</a>
-              <ResendVerifyButton className="btn btn-ghost" label="Resend Code" />
-            </span>
-          ) : null}
-        </p>
 
         <label className="authx-check" style={{ margin: '4px 0 22px' }}>
           <input type="checkbox" checked={marketingConsent} onChange={(e) => setMarketing(e.target.checked)} />
@@ -102,6 +115,8 @@ export default function ProfileForm({ user, uploadConfigured = false, memberSinc
           {busy ? 'Saving…' : 'Save Changes'}
         </button>
       </form>
+
+      <EmailChange user={user} memberSince={memberSince} />
 
       <section className="card acct-reveal">
         <h2>Delivery &amp; security</h2>
@@ -118,5 +133,199 @@ export default function ProfileForm({ user, uploadConfigured = false, memberSinc
         </div>
       </section>
     </div>
+  );
+}
+
+/* Email address + secure change flow. The code panel only appears after the
+   server confirms the confirmation email was accepted for delivery. */
+function EmailChange({ user, memberSince }) {
+  const router = useRouter();
+  const [currentEmail, setCurrentEmail] = useState(user.email);
+  const [open, setOpen] = useState(false);
+  const [newEmail, setNewEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPw, setShowPw] = useState(false);
+  const [pendingEmail, setPendingEmail] = useState(user.pendingEmail || '');
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState('');
+  const [fe, setFe] = useState({});
+  const [cooldown, setCooldown] = useState(0);
+  const panelRef = useRef(null);
+
+  useEffect(() => {
+    if (!cooldown) return undefined;
+    const t = setInterval(() => setCooldown((v) => Math.max(0, v - 1)), 1000);
+    return () => clearInterval(t);
+  }, [cooldown > 0]);
+
+  useEffect(() => {
+    if (open && panelRef.current
+      && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      gsap.fromTo(panelRef.current, { y: 14, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.55, ease: 'power3.out', clearProps: 'transform' });
+    }
+  }, [open, pendingEmail]);
+
+  async function request(e) {
+    e.preventDefault();
+    const f = {};
+    if (!emailOk(newEmail)) f.email = 'Enter a valid email address.';
+    else if (newEmail.trim().toLowerCase() === currentEmail.toLowerCase()) f.email = 'That is already your account email address.';
+    if (!password) f.currentPassword = 'Enter your current password to confirm this change.';
+    setFe(f);
+    if (Object.keys(f).length) return;
+    setBusy('request');
+    try {
+      const d = await post('/api/account/email-change', {
+        action: 'request', email: newEmail.trim(), currentPassword: password,
+      });
+      setPendingEmail(d.pendingEmail || newEmail.trim());
+      setCooldown(d.cooldownSeconds || 60);
+      setPassword('');
+      toast(d.message || 'Confirmation code sent.');
+    } catch (ex) {
+      if (ex.data?.field) setFe((s) => ({ ...s, [ex.data.field]: ex.message }));
+      if (ex.data?.retryAfter) setCooldown(ex.data.retryAfter);
+      toast(ex.message, 'error');
+    } finally { setBusy(''); }
+  }
+
+  async function verify(e) {
+    e.preventDefault();
+    if (code.replace(/\D/g, '').length !== 6) { setFe({ code: 'Enter the 6-digit code from your new inbox.' }); return; }
+    setFe({});
+    setBusy('verify');
+    try {
+      const d = await post('/api/account/email-change', { action: 'verify', code: code.replace(/\D/g, '') });
+      setCurrentEmail(d.email);
+      setPendingEmail(''); setNewEmail(''); setCode(''); setOpen(false);
+      toast(d.message || 'Email address updated.');
+      router.refresh();
+    } catch (ex) { setFe({ code: ex.message }); toast(ex.message, 'error'); }
+    finally { setBusy(''); }
+  }
+
+  async function resend() {
+    setBusy('resend');
+    try {
+      const d = await post('/api/account/email-change', { action: 'resend' });
+      setCooldown(d.cooldownSeconds || 60);
+      toast(d.message || 'A new code is on its way.');
+    } catch (ex) {
+      if (ex.data?.retryAfter) setCooldown(ex.data.retryAfter);
+      toast(ex.message, 'error');
+    } finally { setBusy(''); }
+  }
+
+  async function cancel() {
+    setBusy('cancel');
+    try {
+      const d = await post('/api/account/email-change', { action: 'cancel' });
+      setPendingEmail(''); setCode(''); setOpen(false);
+      toast(d.message || 'Email change cancelled.');
+    } catch (ex) { toast(ex.message, 'error'); }
+    finally { setBusy(''); }
+  }
+
+  return (
+    <section className="card acct-reveal" aria-label="Email address">
+      <h2>Email address</h2>
+      <div className="acct-email-row">
+        <span className="acct-email-ic" aria-hidden="true"><i className="fa-regular fa-envelope" /></span>
+        <span className="grow">
+          <b>{currentEmail}</b>
+          <span className="acct-muted acct-small" style={{ display: 'block' }}>
+            {user.emailVerified
+              ? `Verified${memberSince ? ` · Member since ${memberSince}` : ''}`
+              : 'Not verified yet — checkout unlocks once you confirm it.'}
+          </span>
+        </span>
+        <VerifiedBadge verified={!!user.emailVerified} />
+      </div>
+      {!user.emailVerified ? (
+        <span className="acct-acts" style={{ marginTop: '.9rem' }}>
+          <a className="btn btn-gold" href="/verify-email">Enter Verification Code</a>
+          <ResendVerifyButton className="btn btn-ghost" label="Resend Code" />
+        </span>
+      ) : null}
+
+      {pendingEmail && !open ? (
+        <p className="authx-notice" role="status" style={{ marginTop: '1rem' }}>
+          <i className="fa-solid fa-envelope-open-text" aria-hidden="true" />
+          <span>A change to <strong>{pendingEmail}</strong> is awaiting its confirmation code.</span>
+          <button type="button" className="gold-link" style={{ background: 'none', border: 0, cursor: 'pointer', font: 'inherit', padding: 0 }}
+            onClick={() => setOpen(true)}>Enter code</button>
+        </p>
+      ) : null}
+
+      {!open ? (
+        <div className="acct-acts" style={{ marginTop: '1.1rem' }}>
+          <button type="button" className="btn btn-ghost" onClick={() => setOpen(true)}>
+            <i className="fa-solid fa-pen" aria-hidden="true" /> Change Email Address
+          </button>
+        </div>
+      ) : (
+        <div ref={panelRef} className="acct-email-change">
+          {!pendingEmail ? (
+            <form onSubmit={request} noValidate>
+              <p className="acct-muted acct-small" style={{ marginTop: 0 }}>
+                We will email a 6-digit confirmation code to the new address. Your account
+                only moves once you enter it, and other devices will be signed out.
+              </p>
+              <Field label="New email address" error={fe.email} htmlFor="profile-new-email">
+                <input id="profile-new-email" className="input" type="email" autoComplete="email"
+                  value={newEmail} aria-invalid={!!fe.email || undefined}
+                  onChange={(e) => { setNewEmail(e.target.value); if (fe.email) setFe((s) => ({ ...s, email: '' })); }}
+                  placeholder="you@example.com" />
+              </Field>
+              <Field label="Current password" error={fe.currentPassword} htmlFor="profile-email-pw">
+                <div className="authx-pw">
+                  <input id="profile-email-pw" className="input" type={showPw ? 'text' : 'password'}
+                    autoComplete="current-password" value={password}
+                    aria-invalid={!!fe.currentPassword || undefined}
+                    onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" />
+                  <button type="button" className="authx-pw-btn" onClick={() => setShowPw(!showPw)}
+                    aria-label={showPw ? 'Hide password' : 'Show password'} aria-pressed={showPw}>
+                    <i className={showPw ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye'} aria-hidden="true" />
+                  </button>
+                </div>
+              </Field>
+              <div className="acct-acts">
+                <button className="btn btn-gold" disabled={!!busy} aria-busy={busy === 'request'}>
+                  {busy === 'request' ? <span className="authx-spin" aria-hidden="true" /> : <i className="fa-regular fa-paper-plane" aria-hidden="true" />}
+                  {busy === 'request' ? 'Sending code…' : 'Send Confirmation Code'}
+                </button>
+                <button type="button" className="btn btn-ghost" disabled={!!busy} onClick={() => setOpen(false)}>Cancel</button>
+              </div>
+            </form>
+          ) : (
+            <form onSubmit={verify} noValidate>
+              <p className="acct-muted acct-small" style={{ marginTop: 0 }} role="status">
+                Enter the 6-digit code sent to <strong>{pendingEmail}</strong>. It expires in 10 minutes.
+              </p>
+              <Field label="Confirmation code" error={fe.code} htmlFor="profile-email-code">
+                <input id="profile-email-code" className="input acct-code-input" inputMode="numeric"
+                  autoComplete="one-time-code" maxLength={6} value={code}
+                  aria-invalid={!!fe.code || undefined}
+                  onChange={(e) => { setCode(e.target.value.replace(/\D/g, '').slice(0, 6)); if (fe.code) setFe({}); }}
+                  placeholder="••••••" />
+              </Field>
+              <div className="acct-acts">
+                <button className="btn btn-gold" disabled={!!busy || code.length !== 6} aria-busy={busy === 'verify'}>
+                  {busy === 'verify' ? <span className="authx-spin" aria-hidden="true" /> : <i className="fa-solid fa-check" aria-hidden="true" />}
+                  {busy === 'verify' ? 'Confirming…' : 'Confirm New Email'}
+                </button>
+                <button type="button" className="btn btn-ghost" disabled={!!busy || cooldown > 0} onClick={resend}>
+                  {cooldown > 0 ? `Resend in ${cooldown}s` : busy === 'resend' ? 'Sending…' : 'Resend Code'}
+                </button>
+                <button type="button" className="btn btn-ghost" disabled={!!busy} onClick={cancel}>
+                  {busy === 'cancel' ? 'Cancelling…' : 'Cancel Change'}
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+      )}
+    </section>
   );
 }

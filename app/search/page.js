@@ -1,12 +1,13 @@
 import Link from 'next/link';
 import ShopClient from '@/components/ShopClient';
+import SearchClient from './SearchClient.js';
 import { getProducts, getCategories, getCollections, ratingMap } from '@/lib/data';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Search' };
 export default async function SearchPage({ searchParams }) {
   const sp = await searchParams;
   const [products, categories, collections] = await Promise.all([
-    getProducts({}, { featured: -1 }, 200), getCategories(), getCollections(),
+    getProducts({}, { featured: -1 }, 500), getCategories(), getCollections(),
   ]);
   const ratings = await ratingMap(products.map((p) => p.slug));
   return (
@@ -25,7 +26,8 @@ export default async function SearchPage({ searchParams }) {
       </section>
       <section className="lx-section tight">
         <div className="container-wide">
-          <ShopClient products={products} categories={categories} collections={collections} ratings={ratings}
+          <SearchClient initialQuery={sp.q || ''} />
+          <ShopClient key={sp.q || 'all'} products={products} categories={categories} collections={collections} ratings={ratings}
             initial={{ q: sp.q || '' }} />
         </div>
       </section>

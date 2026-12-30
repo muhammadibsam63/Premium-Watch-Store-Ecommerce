@@ -7,6 +7,7 @@ import {
   Home, Grid3X3, Watch, Truck, Gem, ShieldCheck, Headset, ArrowRight, Instagram, MessageCircle, Mail,
 } from 'lucide-react';
 import Logo from './Logo';
+import gsap from 'gsap';
 import { useStore, api } from './StoreProvider';
 import { fmtPKR } from '@/lib/utils';
 
@@ -17,12 +18,12 @@ const SHOP_LINKS = [
   ['Limited Edition', '/categories/limited-edition'], ['Gold Edition', '/categories/gold-edition'],
 ];
 const COLLECTION_LINKS = [
-  ['Emerald Royal', '/collections/emerald-royal', 'The signature of the house'],
-  ['Heritage Classics', '/collections/heritage', 'Classical forms, modern hearts'],
-  ['Chronograph Atelier', '/collections/chronograph-atelier', 'Measured in moments'],
-  ['Minimalist', '/collections/minimalist', 'Quietly composed'],
-  ['Limited Editions', '/collections/limited-editions', 'Numbered. Finite. Yours.'],
-  ['All Collections', '/collections', 'Every composition'],
+  ['Emerald Royal', '/collections/emerald-royal', 'The signature of the house', '/images/hero-emerald.webp'],
+  ['Chronograph Atelier', '/collections/chronograph-atelier', 'Measured in moments', '/images/chronoBlue.jpg'],
+  ['Heritage Classics', '/collections/heritage', 'Classical forms, modern hearts', '/images/pocket.jpg'],
+  ['Minimalist', '/collections/minimalist', 'Quietly composed', '/images/whiteMin.jpg'],
+  ['Limited Editions', '/collections/limited-editions', 'Numbered. Finite. Yours.', '/images/skeleton.jpg'],
+  ['All Collections', '/collections', 'Every composition', '/images/goldDate.jpg'],
 ];
 const ATELIER_LINKS = [
   ['Build Your Watch', '/build-your-watch'], ['Craftsmanship', '/craftsmanship'],
@@ -91,6 +92,13 @@ export default function Header({ announcement }) {
   }, []);
   useEffect(() => { setMega(null); setMobile(false); }, [pathname]);
   useEffect(() => {
+    if (!mega || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const tween = gsap.fromTo('.mega.open .mega-grid > *, .mega.open .mega-collection, .mega.open .mega-grid a:not(.mega-collection):not(.mega-feature)',
+      { opacity: 0, y: 16 },
+      { opacity: 1, y: 0, duration: 0.55, stagger: 0.045, ease: 'power3.out', clearProps: 'transform' });
+    return () => tween.kill();
+  }, [mega]);
+  useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') { setMega(null); setMobile(false); setSearchOpen(false); setCartOpen(false); } };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -157,9 +165,13 @@ export default function Header({ announcement }) {
                 <div className="mega-main">
                   <h4>Collections</h4>
                   <div className="mega-collections">
-                    {COLLECTION_LINKS.map(([label, href, tag]) => (
+                    {COLLECTION_LINKS.map(([label, href, tag, image]) => (
                       <Link key={href} href={href} onClick={() => setMega(null)} className="mega-collection">
-                        <strong>{label}</strong><span>{tag}</span>
+                        <img src={image} alt="" loading="lazy" aria-hidden="true" />
+                        <span className="mega-collection-body">
+                          <strong>{label}</strong><span>{tag}</span>
+                        </span>
+                        <ArrowRight size={15} aria-hidden="true" />
                       </Link>
                     ))}
                   </div>
@@ -326,7 +338,7 @@ function SearchOverlay({ close }) {
   };
   const submit = (e) => { e.preventDefault(); if (q.trim()) go(q.trim()); };
   return (
-    <div className="overlay search-overlay" role="dialog" aria-modal="true" aria-label="Search" onClick={close}>
+    <div className="overlay search-overlay search-curtain" role="dialog" aria-modal="true" aria-label="Search" onClick={close}>
       <div className="search-box" onClick={(e) => e.stopPropagation()}>
         <div className="search-head">
           <span className="eyebrow">Search the Atelier</span>

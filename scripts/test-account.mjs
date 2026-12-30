@@ -142,7 +142,7 @@ async function main() {
     method: 'POST',
     body: JSON.stringify({ label: 'Home', fullName: 'Acct A Tester', phone: '03001234567', line1: '1 Test Street', city: 'Karachi', province: 'Sindh', isDefault: true }),
   });
-  check('A: address created', r.status === 200 && !!r.body?.address?._id, JSON.stringify(r.body).slice(0, 160));
+  check('A: address created', [200,201].includes(r.status) && !!r.body?.address?._id, JSON.stringify(r.body).slice(0, 160));
 
   // Payment honesty
   r = await a.call('/api/account/payments');

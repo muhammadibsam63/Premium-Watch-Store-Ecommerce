@@ -5,7 +5,7 @@ import { ArrowRight } from 'lucide-react';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Categories' };
 export default async function CategoriesPage() {
-  const [categories, products] = await Promise.all([getCategories(), getProducts({}, {}, 200)]);
+  const [categories, products] = await Promise.all([getCategories(), getProducts({}, {}, 500)]);
   return (
     <div className="lx-editorial">
       <section className="lx-hero">
@@ -16,7 +16,14 @@ export default async function CategoriesPage() {
           </nav>
           <div style={{ marginTop: '1.6rem' }}><span className="lx-eyebrow on-dark">Categories</span></div>
           <h1>Browse by <em>character</em></h1>
-          <p className="lx-lead">Men&rsquo;s, women&rsquo;s, automatic, chronograph, minimalist, sport, classic, titanium, gold and limited editions.</p>
+          <p className="lx-lead">{categories.length
+              ? categories.map((c) => c.name).join(' · ')
+              : 'Browse the boutique by character.'}</p>
+            <div className="lx-hero-meta">
+              <div><b>{categories.length}</b><span>Categories</span></div>
+              <div><b>{products.length}</b><span>References</span></div>
+              <div><b>{products.filter((p) => p.stock > 0).length}</b><span>In the Atelier</span></div>
+            </div>
         </div>
       </section>
       <section className="lx-section">
@@ -29,7 +36,7 @@ export default async function CategoriesPage() {
                 return (
                   <Reveal key={c.slug} delay={(i % 3) * 0.07}>
                     <Link href={`/categories/${c.slug}`} className="lx-cat-card">
-                      {first?.images?.[0]?.url && <img src={first.images[0].url} alt={c.name} loading="lazy" />}
+                      {(c.image || first?.images?.[0]?.url) && <img src={c.image || first.images[0].url} alt={c.name} loading="lazy" />}
                       <span className="lx-card-index" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
                       <div className="cc-body">
                         <h3>{c.name}</h3>

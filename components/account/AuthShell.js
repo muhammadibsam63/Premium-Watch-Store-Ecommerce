@@ -8,7 +8,7 @@ const IMG = '/images/hero-emerald.webp';
 /* God-tier split-screen auth shell: emerald timepiece visual (left) +
    darkened warm-ivory form card (right). Stacked premium on mobile.
    GSAP entrance only — all form logic lives in AuthForms.js. */
-export default function AuthShell({ eyebrow, title, subtitle, children }) {
+export default function AuthShell({ eyebrow, title, subtitle, image = IMG, imageAlt = 'AUREVÉ emerald luxury timepiece', children }) {
   const root = useRef(null);
 
   useEffect(() => {
@@ -24,6 +24,10 @@ export default function AuthShell({ eyebrow, title, subtitle, children }) {
       gsap.fromTo('.authx-card .authx-reveal',
         { y: 18, opacity: 0 },
         { y: 0, opacity: 1, duration: 0.7, stagger: 0.07, ease: 'power3.out', delay: 0.42 });
+      // Form fields stagger in after the heading.
+      gsap.fromTo('.authx-body form > *, .authx-body > div > *',
+        { y: 14, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.55, stagger: 0.05, ease: 'power3.out', delay: 0.55, clearProps: 'transform' });
     }, root);
     return () => ctx.revert();
   }, []);
@@ -32,7 +36,7 @@ export default function AuthShell({ eyebrow, title, subtitle, children }) {
     <main className="authx" ref={root}>
       <ToastHost />
       <section className="authx-visual" aria-label="AUREVÉ — Timeless by design">
-        <img className="authx-bg" src={IMG} alt="AUREVÉ emerald luxury timepiece" />
+        <img className="authx-bg" src={image} alt={imageAlt} />
         <span className="authx-ring" aria-hidden="true" />
         <a href="/" className="authx-brand authx-reveal" aria-label="AUREVÉ home">
           <span className="word">AUREVÉ<sup>®</sup></span>

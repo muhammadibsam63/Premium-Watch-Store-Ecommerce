@@ -39,6 +39,17 @@ function caseColor(opt) {
   return ['#E6E9EC', '#9AA1A8']; // steel / silver / titanium / platinum
 }
 
+/* Valid combinations: metal strap colours (silver / gold / rose) are
+   only offered on metal bracelets and mesh; leather-family colours only
+   on leather, rubber and fabric straps. The server prices whatever is
+   submitted, so the journey itself never presents an impossible piece. */
+const isMetalStrap = (opt) => /bracelet|mesh|steel|titanium|metal/.test(`${opt?.value || ''} ${opt?.label || ''}`.toLowerCase());
+const isMetalColour = (opt) => /silver|gold|rose|platinum|steel/.test(`${opt?.value || ''} ${opt?.label || ''}`.toLowerCase());
+function strapColourValid(materialOpt, colourOpt) {
+  if (!materialOpt || !colourOpt) return true;
+  return isMetalStrap(materialOpt) === isMetalColour(colourOpt);
+}
+
 function WatchPreview({ selections, byGroup }) {
   const dial = colorFor(byGroup.dialColor?.find((o) => o.value === selections.dialColor), '#063D32');
   const strap = colorFor(byGroup.strapColor?.find((o) => o.value === selections.strapColor), '#3A2415');
@@ -71,6 +82,60 @@ function WatchPreview({ selections, byGroup }) {
     return <line key={i} x1={cx + r1 * Math.sin(a)} y1={cy - r1 * Math.cos(a)} x2={cx + r2 * Math.sin(a)} y2={cy - r2 * Math.cos(a)}
       stroke={ink} strokeWidth={i % 3 === 0 ? 5 : 2.5} strokeLinecap="round" opacity={0.9} />;
   });
+  const dialStyle = selections.dial || 'sunburst';
+  const strapMaterial = selections.strapMaterial || 'leather';
+  const metalStrap = /bracelet|mesh/.test(strapMaterial);
+  const dialArt = (() => {
+    if (dialStyle === 'guilloche') {
+      return [0.86, 0.72, 0.58, 0.44, 0.3].map((k) => (
+        <circle key={k} cx={cx} cy={cy} r={(R - 18) * k} fill="none" stroke={ink} strokeWidth={0.8} opacity={0.28} />
+      ));
+    }
+    if (dialStyle === 'sunburst') {
+      return Array.from({ length: 36 }, (_, i) => {
+        const a = (i * Math.PI) / 18;
+        return <line key={i} x1={cx} y1={cy} x2={cx + (R - 20) * Math.sin(a)} y2={cy - (R - 20) * Math.cos(a)}
+          stroke={ink} strokeWidth={1} opacity={i % 2 ? 0.05 : 0.12} />;
+      });
+    }
+    if (dialStyle === 'skeleton') {
+      return [[-0.42, -0.3, 0.3], [0.45, 0.28, 0.36], [0.1, -0.52, 0.22]].map(([dx, dy, k], i) => (
+        <g key={i}>
+          <circle cx={cx + dx * R} cy={cy + dy * R} r={R * k} fill="rgba(0,0,0,.38)" stroke="#C9A85C" strokeWidth={1.4} />
+          <circle cx={cx + dx * R} cy={cy + dy * R} r={R * k * 0.55} fill="none" stroke={ink} strokeWidth={2} strokeDasharray="4 5" opacity={0.8} />
+          <circle cx={cx + dx * R} cy={cy + dy * R} r={4} fill="#C9A85C" />
+        </g>
+      ));
+    }
+    if (dialStyle === 'chronograph') {
+      return [[-0.48, 0.12], [0.48, 0.12], [0, 0.52]].map(([dx, dy], i) => (
+        <g key={i}>
+          <circle cx={cx + dx * R} cy={cy + dy * R} r={R * 0.24} fill="rgba(0,0,0,.22)" stroke={ink} strokeWidth={1.2} opacity={0.9} />
+          <line x1={cx + dx * R} y1={cy + dy * R} x2={cx + dx * R + R * 0.14} y2={cy + dy * R - R * 0.12} stroke="#C9A85C" strokeWidth={2} strokeLinecap="round" />
+        </g>
+      ));
+    }
+    return null; // minimalist: markers alone carry the dial
+  })();
+  const strapArt = metalStrap
+    ? Array.from({ length: 9 }, (_, i) => (
+        <g key={i} opacity={0.5}>
+          <line x1={cx - 52} y1={26 + i * ((cy - R) / 4.6)} x2={cx + 52} y2={26 + i * ((cy - R) / 4.6)} stroke="rgba(0,0,0,.4)" strokeWidth={3} />
+          <line x1={cx - 52} y1={cy + R + 8 + i * ((520 - cy - R) / 4.6)} x2={cx + 52} y2={cy + R + 8 + i * ((520 - cy - R) / 4.6)} stroke="rgba(0,0,0,.4)" strokeWidth={3} />
+          <line x1={cx - 18} y1={8} x2={cx - 18} y2={cy - R + 26} stroke="rgba(0,0,0,.35)" strokeWidth={2.5} />
+          <line x1={cx + 18} y1={8} x2={cx + 18} y2={cy - R + 26} stroke="rgba(0,0,0,.35)" strokeWidth={2.5} />
+          <line x1={cx - 18} y1={cy + R - 26} x2={cx - 18} y2={512} stroke="rgba(0,0,0,.35)" strokeWidth={2.5} />
+          <line x1={cx + 18} y1={cy + R - 26} x2={cx + 18} y2={512} stroke="rgba(0,0,0,.35)" strokeWidth={2.5} />
+        </g>
+      ))
+    : strapMaterial === 'rubber'
+      ? Array.from({ length: 7 }, (_, i) => (
+          <g key={i} stroke="rgba(0,0,0,.35)" strokeWidth={4}>
+            <line x1={cx - 44} y1={30 + i * 22} x2={cx + 44} y2={30 + i * 22} />
+            <line x1={cx - 44} y1={cy + R + 22 + i * 22} x2={cx + 44} y2={cy + R + 22 + i * 22} />
+          </g>
+        ))
+      : null;
   const hand = (angleDeg, len, w, color) => {
     const a = (angleDeg * Math.PI) / 180;
     return <line x1={cx} y1={cy} x2={cx + len * Math.sin(a)} y2={cy - len * Math.cos(a)} stroke={color} strokeWidth={w} strokeLinecap="round" />;
@@ -90,21 +155,25 @@ function WatchPreview({ selections, byGroup }) {
       </defs>
       <rect x={cx - 52} y={8} width={104} height={cy - R + 26} rx={16} fill="url(#aur-strap)" />
       <rect x={cx - 52} y={cy + R - 26} width={104} height={520 - (cy + R - 26) - 8} rx={16} fill="url(#aur-strap)" />
-      {[0, 1, 2, 3].map((i) => <circle key={i} cx={cx} cy={cy + R + 34 + i * 30} r={5} fill="rgba(0,0,0,.35)" />)}
-      <line x1={cx - 40} y1={16} x2={cx - 40} y2={cy - R + 18} stroke="rgba(234,226,211,.45)" strokeDasharray="5 6" />
-      <line x1={cx + 40} y1={16} x2={cx + 40} y2={cy - R + 18} stroke="rgba(234,226,211,.45)" strokeDasharray="5 6" />
-      <line x1={cx - 40} y1={cy + R - 18} x2={cx - 40} y2={504} stroke="rgba(234,226,211,.45)" strokeDasharray="5 6" />
-      <line x1={cx + 40} y1={cy + R - 18} x2={cx + 40} y2={504} stroke="rgba(234,226,211,.45)" strokeDasharray="5 6" />
+      {strapArt}
+      {!metalStrap && [0, 1, 2, 3].map((i) => <circle key={i} cx={cx} cy={cy + R + 34 + i * 30} r={5} fill="rgba(0,0,0,.35)" />)}
+      {!metalStrap && strapMaterial !== 'rubber' && (<line x1={cx - 40} y1={16} x2={cx - 40} y2={cy - R + 18} stroke="rgba(234,226,211,.45)" strokeDasharray="5 6" />)}
+      {!metalStrap && strapMaterial !== 'rubber' && (<line x1={cx + 40} y1={16} x2={cx + 40} y2={cy - R + 18} stroke="rgba(234,226,211,.45)" strokeDasharray="5 6" />)}
+      {!metalStrap && strapMaterial !== 'rubber' && (<line x1={cx - 40} y1={cy + R - 18} x2={cx - 40} y2={504} stroke="rgba(234,226,211,.45)" strokeDasharray="5 6" />)}
+      {!metalStrap && strapMaterial !== 'rubber' && (<line x1={cx + 40} y1={cy + R - 18} x2={cx + 40} y2={504} stroke="rgba(234,226,211,.45)" strokeDasharray="5 6" />)}
       <rect x={cx + R - 2} y={cy - 14} width={20} height={28} rx={5} fill="url(#aur-case)" />
       <circle cx={cx} cy={cy} r={R} fill="url(#aur-case)" />
       <circle cx={cx} cy={cy} r={R - 10} fill="none" stroke="rgba(0,0,0,.18)" strokeWidth={2} />
       <circle cx={cx} cy={cy} r={R - 18} fill="url(#aur-dial)" />
-      {markers}
+      {dialArt}
+      {dialStyle === 'minimalist' ? markers.filter((_, i) => i % 3 === 0) : markers}
       <text x={cx} y={cy - R / 2.6} textAnchor="middle" fill={ink} fontFamily="Georgia, serif" fontSize={17} letterSpacing={5}>AUREVÉ</text>
       <text x={cx} y={cy + R / 2.1} textAnchor="middle" fill={ink} opacity={0.75} fontSize={9} letterSpacing={3}>
         {(byGroup.movement?.find((o) => o.value === selections.movement)?.label || 'AUTOMATIC').toUpperCase().slice(0, 22)}
       </text>
-      <circle cx={cx} cy={cy + R / 3.1} r={R / 6.2} fill="none" stroke={ink} strokeWidth={1.6} opacity={0.65} />
+      {dialStyle !== 'chronograph' && dialStyle !== 'skeleton' && (
+        <circle cx={cx} cy={cy + R / 3.1} r={R / 6.2} fill="none" stroke={ink} strokeWidth={1.6} opacity={0.65} />
+      )}
       {hand(305, R * 0.52, 7, ink)}
       {hand(55, R * 0.76, 5, ink)}
       {hand(190, R * 0.82, 2, '#D6B36A')}
@@ -167,6 +236,27 @@ export default function CustomizerView() {
     gsap.fromTo(stageRef.current, { scale: 0.985, opacity: 0.75 }, { scale: 1, opacity: 1, duration: 0.55, ease: 'power2.out', clearProps: 'transform' });
   }, [selections]);
 
+  function selectOption(group, value) {
+    setSelections((prev) => {
+      const next = { ...prev, [group]: value };
+      // Keep the combination buildable: if the strap material change
+      // invalidates the chosen strap colour, move to the first colour
+      // the atelier can actually pair with it and say so.
+      if (group === 'strapMaterial' || group === 'strapColor') {
+        const material = byGroup.strapMaterial?.find((o) => o.value === next.strapMaterial);
+        const colour = byGroup.strapColor?.find((o) => o.value === next.strapColor);
+        if (material && colour && !strapColourValid(material, colour)) {
+          const fallback = (byGroup.strapColor || []).find((o) => strapColourValid(material, o));
+          if (fallback) {
+            next.strapColor = fallback.value;
+            toast(`Strap colour adjusted to ${fallback.label} — ${colour.label} pairs only with ${isMetalColour(colour) ? 'a metal bracelet or mesh' : 'a leather, rubber or fabric strap'}.`);
+          }
+        }
+      }
+      return next;
+    });
+    setSaved(null);
+  }
   function resetConfig() {
     const sel = {};
     for (const [g] of GROUPS) { const first = byGroup[g]?.[0]; if (first) sel[g] = first.value; }
@@ -226,7 +316,7 @@ export default function CustomizerView() {
         <p className="lx-stage-price" aria-live="polite">{fmtPKR(total)}</p>
         <p className="lx-stage-note">
           Illustrated preview — dial, strap, case tone and proportions follow your choices;
-          your finished piece is hand-assembled and confirmed on our server at checkout.
+          your finished piece is hand-assembled to order. The total mirrors our server pricing rules (base + option deltas) and is re-verified on the server when saved, added to your bag and checked out.
           Base {fmtPKR(basePrice)} + selected options.
         </p>
         <ul className="lx-stage-summary">
@@ -264,17 +354,23 @@ export default function CustomizerView() {
               {(byGroup[group] || []).map((o) => {
                 const active = selections[group] === o.value;
                 const sw = colorFor(o, null);
+                const invalid = group === 'strapColor'
+                  && !strapColourValid(chosen('strapMaterial'), o);
                 return (
-                  <button key={o.value} type="button" role="radio" aria-checked={active}
+                  <button key={o.value} type="button" role="radio" aria-checked={active} disabled={invalid}
                     className={`lx-option lx-step-anim ${active ? 'active' : ''}`}
-                    onClick={() => { setSelections((s) => ({ ...s, [group]: o.value })); setSaved(null); }}>
+                    style={invalid ? { opacity: 0.45, cursor: 'not-allowed' } : undefined}
+                    title={invalid ? 'Not available with the selected strap material' : undefined}
+                    onClick={() => selectOption(group, o.value)}>
                     {o.image
                       ? <img className="thumb" src={o.image} alt="" />
                       : sw ? <span className="sw" style={{ background: sw }} aria-hidden="true" />
                       : <span className="sw" style={{ background: 'linear-gradient(135deg,var(--emerald),var(--gold))', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--champagne)' }} aria-hidden="true"><Gem size={16} /></span>}
                     <span className="tx">
                       <strong>{o.label}</strong>
-                      <span>{o.priceDelta > 0 ? `+ ${fmtPKR(o.priceDelta)}` : o.priceDelta < 0 ? `− ${fmtPKR(Math.abs(o.priceDelta))}` : 'Included in base'}</span>
+                      <span>{invalid
+                        ? (isMetalColour(o) ? 'Requires a metal bracelet or mesh' : 'Requires a leather, rubber or fabric strap')
+                        : o.priceDelta > 0 ? `+ ${fmtPKR(o.priceDelta)}` : o.priceDelta < 0 ? `− ${fmtPKR(Math.abs(o.priceDelta))}` : 'Included in base'}</span>
                     </span>
                     <span className="check" aria-hidden="true"><Check size={15} /></span>
                   </button>

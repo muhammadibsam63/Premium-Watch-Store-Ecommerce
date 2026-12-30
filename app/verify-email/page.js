@@ -5,7 +5,7 @@ import { VerifyForm } from '@/components/account/AuthForms.js';
 export const metadata = { title: 'Verify Email — AUREVÉ' };
 export default function VerifyEmailPage() {
   return (
-    <AuthShell eyebrow="One last step" title={<>Verify Your <em>Email</em></>}
+    <AuthShell image="/images/goldDate.jpg" imageAlt="AUREVÉ gold date timepiece" eyebrow="One last step" title={<>Verify Your <em>Email</em></>}
       subtitle="Confirm your address with the 6-digit code from your inbox to activate your account and unlock checkout.">
       <Suspense fallback={<p className="muted">Loading…</p>}><VerifyForm /></Suspense>
     </AuthShell>

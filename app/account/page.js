@@ -82,7 +82,7 @@ export default async function AccountOverviewPage() {
         {stats.map(([icon, label, value, href]) => (
           <a key={label} href={href} className="acct-stat acct-reveal" aria-label={`${label}: ${value}`}>
             <i className={icon} aria-hidden="true" />
-            <div className="sv">{value}</div>
+            <div className="sv" data-count={value}>{value}</div>
             <div className="sl">{label}</div>
           </a>
         ))}

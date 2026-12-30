@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Collections', description: 'Explore AUREVÉ collections: Emerald Royal, Heritage, Chronograph Atelier, Minimalist and Limited Editions.' };
 
 export default async function CollectionsPage() {
-  const [collections, products] = await Promise.all([getCollections(), getProducts({}, {}, 200)]);
+  const [collections, products] = await Promise.all([getCollections(), getProducts({}, {}, 500)]);
   return (
     <div className="lx-editorial">
       <section className="lx-hero">
@@ -17,7 +17,7 @@ export default async function CollectionsPage() {
             <Link href="/">Home</Link><span className="sep">/</span><span aria-current="page">Collections</span>
           </nav>
           <div style={{ marginTop: '1.6rem' }}><span className="lx-eyebrow on-dark">Collections</span></div>
-          <h1>Five expressions of <em>one house</em></h1>
+          <h1>{collections.length} expression{collections.length === 1 ? '' : 's'} of <em>one house</em></h1>
           <p className="lx-lead">From the signature Emerald Royal to numbered limited editions — find the expression that keeps your time.</p>
           <div className="lx-hero-meta">
             <div><b>{collections.length}</b><span>Collections</span></div>
@@ -61,7 +61,7 @@ export default async function CollectionsPage() {
             <div className="lx-dark" style={{ borderRadius: 'var(--radius-lg)', padding: 'clamp(2rem,4.5vw,3.4rem)', marginTop: '3rem', textAlign: 'center' }}>
               <span className="lx-eyebrow on-dark center">None Quite Yours?</span>
               <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 550, fontSize: 'clamp(1.9rem,3.8vw,2.8rem)', margin: '.9rem 0 .7rem' }}>
-                Compose the <em style={{ color: 'var(--champagne)' }}>sixth expression</em> yourself
+                Compose <em style={{ color: 'var(--champagne)' }}>your own expression</em> yourself
               </h2>
               <p style={{ color: 'rgba(234,226,211,.8)', maxWidth: 560, margin: '0 auto 1.6rem', lineHeight: 1.8 }}>
                 Model, case, dial, strap and movement — chosen by you, hand-assembled by the atelier.

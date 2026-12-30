@@ -218,7 +218,8 @@ export default function CartView() {
               <div className="lx-sum-row"><span>Estimated shipping</span><span>{cart.shippingFee ? fmtPKR(cart.shippingFee) : 'Complimentary'}</span></div>
               <div className="lx-sum-row total"><span>Total</span><span>{fmtPKR(cart.total)}</span></div>
             </div>
-            <p className="lx-note">Final shipping is confirmed at checkout. Every price is verified on our server — Cash on Delivery available nationwide.</p>
+            <p className="lx-note">Final shipping is confirmed at checkout. Estimated delivery 2–5 working days, insured.
+              Every price is verified on our server — Cash on Delivery available nationwide, nothing charged now.</p>
             {unavailable.length ? (
               <p role="alert" style={{ color: '#ffb4ae', fontSize: 13, marginTop: '.8rem', display: 'flex', gap: '.45rem' }}>
                 <AlertTriangle size={16} /> Some pieces are unavailable or exceed stock. Please adjust them before checkout.

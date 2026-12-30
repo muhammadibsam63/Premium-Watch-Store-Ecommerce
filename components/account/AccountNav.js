@@ -36,8 +36,32 @@ export default function AccountNav({ user, unread = 0, cartCount = 0, wishlistCo
     const tween = gsap.fromTo(els,
       { y: 26, opacity: 0 },
       { y: 0, opacity: 1, duration: 0.75, stagger: 0.08, ease: 'power3.out', clearProps: 'transform' });
-    return () => tween.kill();
+    // Stat count-up to the real backend values (never past them).
+    const counters = document.querySelectorAll('.acct-stat .sv[data-count]');
+    const countTweens = [...counters].map((el) => {
+      const target = Number(el.dataset.count) || 0;
+      const obj = { v: 0 };
+      return gsap.to(obj, {
+        v: target, duration: Math.min(1.4, 0.5 + target * 0.08), ease: 'power2.out',
+        delay: 0.25, onUpdate: () => { el.textContent = String(Math.round(obj.v)); },
+        onComplete: () => { el.textContent = String(target); },
+      });
+    });
+    return () => { tween.kill(); countTweens.forEach((t) => t.kill()); };
   }, [pathname]);
+
+  // Sidebar entrance (once on mount).
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const ctx = gsap.context(() => {
+      gsap.fromTo('.acct-id', { y: -16, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.8, ease: 'power3.out' });
+      gsap.fromTo('.acct-nav a, .acct-nav button',
+        { x: -18, opacity: 0 },
+        { x: 0, opacity: 1, duration: 0.55, stagger: 0.035, ease: 'power3.out', delay: 0.15, clearProps: 'transform' });
+    }, navRef);
+    return () => ctx.revert();
+  }, []);
 
   // Keep the active item visible in the mobile chip rail.
   useEffect(() => {

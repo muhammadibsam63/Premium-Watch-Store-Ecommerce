@@ -1,9 +1,9 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ShieldCheck, Truck, RotateCcw, Award, Gem, Cog, Layers, Droplets,
-  Instagram, ArrowRight, ArrowUpRight,
+  Instagram, ArrowRight, ArrowUpRight, X, Watch,
 } from 'lucide-react';
 import ProductCard from './ProductCard';
 import { fmtPKR, productPrice } from '@/lib/utils';
@@ -29,7 +29,7 @@ export function SectionHead({ eyebrow, title, href, cta = 'View All', dark = fal
   );
 }
 
-export function ProductRow({ title, eyebrow, products, ratings = {}, href = '/shop', tone = 'ivory', stagger = false }) {
+export function ProductRow({ title, eyebrow, products, ratings = {}, href = '/shop', tone = 'ivory', stagger = false, limit = 4 }) {
   if (!products?.length) return null;
   const dark = tone === 'dark';
   return (
@@ -37,7 +37,7 @@ export function ProductRow({ title, eyebrow, products, ratings = {}, href = '/sh
       <div className="container-wide">
         <SectionHead eyebrow={eyebrow} title={title} href={href} dark={dark} />
         <div className={`grid-4 ${stagger ? 'grid-stagger' : ''}`}>
-          {products.slice(0, 4).map((p, i) => (
+          {products.slice(0, limit).map((p, i) => (
             <Reveal key={p.slug} delay={i * 0.09} variant={i % 2 ? 'scale' : 'up'}>
               <ProductCard product={p} rating={ratings[p.slug]} />
             </Reveal>
@@ -65,7 +65,7 @@ export function RecentlyViewed({ ratings = {} }) {
 }
 
 export function MarqueeStrip() {
-  const words = ['Emerald Royal', 'Hand Finished', 'Sapphire Crystal', 'Regulated Movements', 'Numbered Editions', 'Timeless by Design'];
+  const words = ['TIMELESS BY DESIGN', 'EMERALD ROYAL', 'PRECISION ENGINEERING', 'EXCLUSIVE EDITIONS', 'SWISS-INSPIRED CRAFTSMANSHIP', 'SAPPHIRE CRYSTAL', 'HAND FINISHED'];
   const row = [...words, ...words];
   return (
     <div className="marquee" aria-hidden="true">
@@ -111,11 +111,15 @@ export function TrustSection() {
 }
 
 export function MaterialsSection() {
+  /* The Art of Watchmaking — every claim traces to catalogue data:
+     sapphire crystal (glass spec on all references), hand finishing
+     (product story), 300m diver rating (Abyss Diver), steel/titanium cases. */
   const items = [
-    [Gem, 'Sapphire Crystal', 'Scratch-resistant clarity over every dial, anti-reflective coated for legibility in any light.'],
-    [Cog, 'Regulated Movements', 'Automatic and manual calibres timed in five positions before they ever meet a case.'],
-    [Layers, '316L Steel & Titanium', 'Surgical-grade cases, hand-polished to a mirror or brushed to a quiet satin.'],
-    [Droplets, 'Water Resistance', 'From dress-watch splash proofing to 300m diver references, sealed and pressure-tested.'],
+    [Cog, 'Precision', 'Movements are regulated and inspected before casing, so the watch that reaches your wrist keeps time the way the atelier intended.'],
+    [Watch, 'The Movement', 'Automatic, manual and chronograph calibres across the collection — chosen per reference, never as an afterthought.'],
+    [Layers, 'Materials', 'Stainless steel and titanium cases, leather and mesh straps, champagne gold-tone finishes — selected for how gracefully they age.'],
+    [Gem, 'Finishing', 'Sapphire crystal over every dial and cases finished by hand, then inspected again before a reference is sealed for its owner.'],
+    [Droplets, 'Design & Sealing', 'From dress-watch splash resistance to the 300m Abyss Diver, each reference is sealed to its stated water-resistance rating.'],
   ];
   return (
     <section className="section dark-section materials-section">
@@ -123,9 +127,9 @@ export function MaterialsSection() {
         <div className="materials-layout">
           <Reveal variant="left">
             <div className="materials-intro">
-              <span className="eyebrow" style={{ color: 'var(--gold-light)' }}>Watchmaking Excellence</span>
+              <span className="eyebrow" style={{ color: 'var(--gold-light)' }}>The Art of Watchmaking</span>
               <h2>Chosen for<br />How They Age</h2>
-              <p className="muted">Materials are not a specification sheet at AUREVÉ — they are a promise about the next thirty years. Every substance earns its place by how gracefully it carries time.</p>
+              <p className="muted">Watchmaking at AUREVÉ is not a specification sheet — it is a promise about the next thirty years. Precision, movement, materials, finishing and design each earn their place.</p>
               <Link className="btn btn-light" href="/craftsmanship">Inside the Atelier <ArrowRight size={15} /></Link>
             </div>
           </Reveal>
@@ -179,9 +183,9 @@ export function NewsletterSection() {
             <img className="newsletter-bg" src="/images/goldDate.jpg" alt="" aria-hidden="true" loading="lazy" />
             <span className="newsletter-veil" aria-hidden="true" />
             <div className="newsletter-inner">
-              <span className="eyebrow" style={{ color: 'var(--gold-light)' }}>The AUREVÉ List</span>
-              <h2>First Access to<br />Limited Editions</h2>
-              <p>Atelier notes, private previews and numbered releases — a few letters a year, never noise.</p>
+              <span className="eyebrow" style={{ color: 'var(--gold-light)' }}>Newsletter</span>
+              <h2>A Letter From<br />the Atelier</h2>
+              <p>Receive exclusive collection announcements, private previews and selected notes from our atelier.</p>
               <NewsletterForm />
               <span className="newsletter-note">One email address. No spam. Unsubscribe in one click.</span>
             </div>
@@ -239,8 +243,8 @@ export function SignatureEmerald({ products, ratings = {} }) {
             <span className="eyebrow" style={{ color: 'var(--gold-light)' }}>Signature Emerald</span>
             <h2>Deep Emerald,<br /><em>Champagne Gold</em></h2>
             <p className="muted">
-              The house signature: emerald dials lacquered in layers, champagne
-              indices applied by hand, cases finished to be kept for decades.
+              The house signature: emerald dials in deep forest tones, champagne
+              indices, and cases finished by hand to be kept for decades.
             </p>
           </Reveal>
           <ul className="signature-list">
@@ -285,7 +289,7 @@ export function AutomaticShowcase({ products, ratings = {} }) {
             </Reveal>
           ))}
         </div>
-        <p className="auto-note">Self-winding calibres, regulated in five positions before casing — no battery, no compromise.</p>
+        <p className="auto-note">Self-winding calibres, regulated and inspected before casing — no battery, no compromise.</p>
       </div>
     </section>
   );
@@ -343,5 +347,143 @@ export function EditorialCampaign() {
         </Reveal>
       </div>
     </section>
+  );
+}
+
+/* ── Signature Collections — asymmetric editorial ────────────────────────
+   The four signature compositions. Records come from the database; when a
+   collection record is not present yet the card still renders with its
+   editorial photography and links to the collections index instead of a
+   dead slug (graceful absence). */
+const SIGNATURE_COLLECTIONS = [
+  {
+    slug: 'emerald-royal', name: 'Emerald Royal', tagline: 'The signature of the house',
+    image: '/images/hero-emerald.webp',
+    desc: 'Deep emerald tones, champagne gold details and sculpted cases — the definitive AUREVÉ expression.',
+  },
+  {
+    slug: 'chronograph-atelier', name: 'Chronograph Atelier', tagline: 'Measured in moments',
+    image: '/images/chronoBlue.jpg',
+    desc: 'Precision chronographs with layered dials and instrument-grade finishing.',
+  },
+  {
+    slug: 'nocturne-collection', name: 'Nocturne Collection', tagline: 'Composed after dark',
+    image: '/images/blackLeather.jpg',
+    desc: 'Nocturne black dials and quiet steel — references drawn for the hours after midnight.',
+  },
+  {
+    slug: 'sovereign-series', name: 'Sovereign Series', tagline: 'Champagne authority',
+    image: '/images/goldDate.jpg',
+    desc: 'Champagne gold-tone cases and sovereign proportions, finished by hand in small runs.',
+  },
+];
+
+export function SignatureCollections({ collections = [] }) {
+  const bySlug = Object.fromEntries(collections.map((c) => [c.slug, c]));
+  return (
+    <section className="section sig-collections" id="collections">
+      <div className="container-wide">
+        <SectionHead eyebrow="Signature Collections" title="Four Compositions" href="/collections" cta="All Collections" />
+        <div className="sig-grid">
+          {SIGNATURE_COLLECTIONS.map((def, i) => {
+            const rec = bySlug[def.slug];
+            const href = rec ? `/collections/${def.slug}` : '/collections';
+            return (
+              <Reveal key={def.slug} delay={i * 0.08} variant={i === 0 ? 'mask' : 'up'} className={`sig-cell sig-cell-${i}`}>
+                <Link href={href} className="sig-card" aria-label={`Discover the ${def.name}`}>
+                  <img src={rec?.image || def.image} alt={`${def.name} — ${def.tagline}`} loading="lazy" />
+                  <span className="sig-index">{String(i + 1).padStart(2, '0')}</span>
+                  <span className="sig-body">
+                    <span className="eyebrow">{rec?.tagline || def.tagline}</span>
+                    <h3>{rec?.name || def.name}</h3>
+                    <p className="sig-desc">{rec?.description || def.desc}</p>
+                    <span className="cc-cta">Discover <ArrowRight size={15} /></span>
+                  </span>
+                </Link>
+              </Reveal>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ── Featured Collections — editorial index rows for the remaining
+      database collections (heritage, minimalist, limited, …). ── */
+export function FeaturedCollections({ collections = [] }) {
+  const signature = new Set(SIGNATURE_COLLECTIONS.map((c) => c.slug));
+  const rest = collections.filter((c) => !signature.has(c.slug));
+  if (!rest.length) return null;
+  return (
+    <section className="section featured-collections">
+      <div className="container-wide">
+        <SectionHead eyebrow="Featured Collections" title="More From the Maison" href="/collections" cta="All Collections" />
+        <ol className="fc-rows">
+          {rest.map((c, i) => (
+            <Reveal key={c.slug} delay={i * 0.07}>
+              <li>
+                <Link href={`/collections/${c.slug}`} className="fc-row">
+                  <span className="fc-idx">{String(i + 1).padStart(2, '0')}</span>
+                  {c.image && <img src={c.image} alt="" loading="lazy" />}
+                  <span className="fc-body">
+                    <strong>{c.name}</strong>
+                    <span>{c.tagline || c.description}</span>
+                  </span>
+                  <span className="fc-cta">Discover <ArrowRight size={15} /></span>
+                </Link>
+              </li>
+            </Reveal>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+/* ── "Now Composing" invitation — scroll-gated, dismissible ─────────────
+   FIX for the premature promotional element: this card previously sat in
+   the hero and was visible on load, covering the flagship composition.
+   It now renders nothing until the visitor has scrolled past ~70% of the
+   viewport height, can be dismissed for the session, and sits in the
+   bottom corner clear of page content (above the mobile bottom nav). */
+export function ComposingPromo() {
+  const [visible, setVisible] = useState(false);
+  const [dismissed, setDismissed] = useState(true);
+  const ticking = useRef(false);
+
+  useEffect(() => {
+    try { setDismissed(sessionStorage.getItem('aureve_composing_dismissed') === '1'); }
+    catch { setDismissed(false); }
+  }, []);
+
+  useEffect(() => {
+    if (dismissed) return;
+    const onScroll = () => {
+      if (ticking.current) return;
+      ticking.current = true;
+      requestAnimationFrame(() => {
+        ticking.current = false;
+        setVisible(window.scrollY > window.innerHeight * 0.7);
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [dismissed]);
+
+  if (dismissed || !visible) return null;
+  const dismiss = () => {
+    setDismissed(true);
+    try { sessionStorage.setItem('aureve_composing_dismissed', '1'); } catch {}
+  };
+  return (
+    <aside className="composing-promo" aria-label="Build your watch invitation">
+      <button className="composing-promo-close" onClick={dismiss} aria-label="Dismiss invitation"><X size={15} /></button>
+      <span className="eyebrow">Now Composing</span>
+      <strong>Build Your Watch</strong>
+      <p>Case, dial, strap and movement — composed by you, finished by our atelier.</p>
+      <Link className="composing-promo-cta" href="/build-your-watch">Start Building <ArrowRight size={14} /></Link>
+    </aside>
   );
 }

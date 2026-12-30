@@ -5,7 +5,7 @@ import { SignupForm } from '@/components/account/AuthForms.js';
 export const metadata = { title: 'Create Account — AUREVÉ' };
 export default function SignupPage() {
   return (
-    <AuthShell eyebrow="Join the atelier" title={<>Create Your <em>Account</em></>}
+    <AuthShell image="/images/greenNato.jpg" imageAlt="AUREVÉ emerald timepiece on a green strap" eyebrow="Join the atelier" title={<>Create Your <em>Account</em></>}
       subtitle="One account for orders, wishlist, faster checkout and private previews. We email a 6-digit code — your account activates once you verify your address.">
       <Suspense fallback={<p className="muted">Loading…</p>}><SignupForm /></Suspense>
     </AuthShell>

@@ -67,7 +67,7 @@ export function NewsletterForm({ compact = false }) {
 }
 
 const COLUMNS = [
-  ['Explore', [
+  ['Shopping', [
     ['Shop All', '/shop'], ['New Arrivals', '/shop?new=1'], ['Best Sellers', '/shop?best=1'],
     ['Collections', '/collections'], ['Build Your Watch', '/build-your-watch'],
   ]],
@@ -75,7 +75,7 @@ const COLUMNS = [
     ['Contact', '/contact'], ['FAQs', '/faq'], ['Shipping', '/shipping-policy'],
     ['Returns', '/return-policy'], ['Warranty', '/warranty'], ['Track Order', '/track-order'],
   ]],
-  ['About', [
+  ['The Maison', [
     ['Our Story', '/our-story'], ['Craftsmanship', '/craftsmanship'], ['Journal', '/journal'],
     ['Watch Care', '/watch-care'], ['Privacy', '/privacy-policy'], ['Terms', '/terms'],
   ]],
@@ -120,7 +120,7 @@ export default function Footer() {
         <div className="footer-grid">
           <div className="footer-brand">
             <Logo light />
-            <p className="footer-brand-name">AUREVÉ WATCHES</p>
+            <p className="footer-brand-name">AUREVÉ WATCHES<sup>®</sup></p>
             <p className="footer-tagline">TIMELESS BY DESIGN</p>
             <p className="footer-brand-line">
               Discover timeless craftsmanship, refined design and exceptional watches created for those who appreciate every moment.
@@ -142,8 +142,8 @@ export default function Footer() {
           ))}
 
           <div className="footer-contact">
-            <h4>The AUREVÉ List</h4>
-            <p className="footer-news-note">Limited editions, private previews and atelier notes — a few letters a year, never noise.</p>
+            <h4>A Letter From the Atelier</h4>
+            <p className="footer-news-note">Receive exclusive collection announcements, private previews and selected notes from our atelier.</p>
             <NewsletterForm compact />
             <div className="footer-direct">
               <a href="mailto:muhammadibsam63@gmail.com"><Mail size={15} /> muhammadibsam63@gmail.com</a>
@@ -160,12 +160,12 @@ export default function Footer() {
           <span><ShieldCheck size={17} /> Secure Checkout</span>
           <span><Truck size={17} /> Insured Delivery Across Pakistan</span>
           <span><RotateCcw size={17} /> 14-Day Returns</span>
-          <span><Award size={17} /> 2-Year International Warranty</span>
+          <span><Award size={17} /> 2-Year Warranty</span>
           <span className="footer-pay"><i aria-hidden="true" /> Cash on Delivery</span>
         </div>
 
         <div className="footer-bottom">
-          <span>Copyright 2026 AUREVÉ WATCHES. All rights reserved.</span>
+          <span>Copyright {new Date().getFullYear()} AUREVÉ WATCHES. All rights reserved.</span>
           <span className="footer-legal">
             <Link href="/privacy-policy">Privacy</Link>
             <i aria-hidden="true" />

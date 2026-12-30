@@ -22,7 +22,7 @@ export const SUPPORT_CATEGORIES = [
   'Order & Delivery', 'Payment', 'Product & Warranty',
   'Returns & Exchange', 'Account', 'Other',
 ];
-export const ACTIVE_ORDER_STATUSES = ['pending', 'confirmed', 'processing', 'packed', 'shipped', 'return_requested'];
+export const ACTIVE_ORDER_STATUSES = ['pending', 'confirmed', 'processing', 'packed', 'shipped', 'out_for_delivery', 'return_requested'];
 export const COMPLETED_ORDER_STATUSES = ['delivered'];
 
 /* Honest payment state for an order — COD is never shown as "paid" until the

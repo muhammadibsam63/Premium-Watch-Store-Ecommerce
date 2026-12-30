@@ -8,7 +8,10 @@ export async function GET(req) {
     const filter = { status: 'published' };
     if (sp.get('category')) filter.categorySlugs = sp.get('category');
     if (sp.get('collection')) filter.collectionSlug = sp.get('collection');
-    const products = await Product.find(filter).sort({ featured: -1, createdAt: -1 }).limit(60).lean();
+    // Catalogue is expanding past 70 pieces; default stays light, callers
+    // that need the full range (recently viewed) may ask up to 500.
+    const limit = Math.min(500, Math.max(1, parseInt(sp.get('limit') || '60', 10) || 60));
+    const products = await Product.find(filter).sort({ featured: -1, createdAt: -1 }).limit(limit).lean();
     return Response.json({ products: JSON.parse(JSON.stringify(products)) });
   } catch (e) { return apiError(e); }
 }
