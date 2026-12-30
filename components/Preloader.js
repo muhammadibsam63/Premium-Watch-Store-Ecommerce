@@ -17,7 +17,6 @@
      hero/reveal motion (lib/motion.js) begins as the homepage shows.
    ════════════════════════════════════════════════════════════════════ */
 import { useEffect, useRef, useState } from 'react';
-import Logo from './Logo';
 
 const MIN_MS = 600;   // shortest brand moment before exit may start
 const CAP_MS = 880;   // exit starts by here even if load is slow
@@ -74,7 +73,7 @@ export default function Preloader() {
       if (countRef.current) countRef.current.textContent = `${String(pct).padStart(2, '0')}%`;
       if (lineRef.current) lineRef.current.style.transform = `scaleX(${value / 100})`;
       if (ringRef.current) {
-        const C = 2 * Math.PI * 54;
+        const C = 2 * Math.PI * 76;
         ringRef.current.style.strokeDashoffset = String(C * (1 - value / 100));
       }
     };
@@ -113,7 +112,7 @@ export default function Preloader() {
       // Ease toward the real target; never run backwards, never stall
       // at a fake plateau for long — the cap below guarantees exit.
       progress += (target - progress) * 0.085;
-      if (elapsed > 320) progress = Math.max(progress, Math.min(88, (elapsed / CAP_MS) * 92));
+      progress = Math.max(progress, Math.min(92, 6 + (elapsed / CAP_MS) * 86));
       paint(Math.min(progress, 99));
       const ready = loadReady || (fontsReady && document.readyState !== 'loading');
       if ((ready && elapsed >= MIN_MS) || elapsed >= CAP_MS) { finish(); return; }
@@ -137,6 +136,19 @@ export default function Preloader() {
 
   if (phase === 'gone') return null;
 
+  const ticks = Array.from({ length: 60 }, (_, i) => {
+    const a = (i / 60) * Math.PI * 2;
+    const major = i % 5 === 0;
+    const r1 = major ? 84 : 88;
+    return (
+      <line key={i}
+        x1={100 + r1 * Math.sin(a)} y1={100 - r1 * Math.cos(a)}
+        x2={100 + 93 * Math.sin(a)} y2={100 - 93 * Math.cos(a)}
+        stroke={major ? 'rgba(232,206,145,.85)' : 'rgba(201,168,92,.38)'}
+        strokeWidth={major ? 1.6 : 1} />
+    );
+  });
+
   return (
     <div
       ref={rootRef}
@@ -145,30 +157,50 @@ export default function Preloader() {
       aria-label="Loading AUREVÉ"
       onClick={() => exitRef.current?.()}
     >
-      <div className="apl-glow" aria-hidden="true" />
+      <div className="apl-aura" aria-hidden="true" />
+      <div className="apl-vignette" aria-hidden="true" />
       <div className="apl-stage">
-        <svg className="apl-ring" width="132" height="132" viewBox="0 0 132 132" fill="none" aria-hidden="true">
-          <circle cx="66" cy="66" r="62" stroke="rgba(201,168,92,.16)" strokeWidth="1" />
-          <circle className="apl-ring-dash" cx="66" cy="66" r="58" stroke="rgba(201,168,92,.4)" strokeWidth="1" strokeDasharray="2 7" />
+        <svg className="apl-dial" width="200" height="200" viewBox="0 0 200 200" fill="none" aria-hidden="true">
+          <circle cx="100" cy="100" r="96" stroke="rgba(201,168,92,.28)" strokeWidth="1" />
+          <g className="apl-ticks">{ticks}</g>
           <circle
             ref={ringRef}
             className="apl-ring-progress"
-            cx="66" cy="66" r="54"
-            stroke="#C9A85C" strokeWidth="1.6" strokeLinecap="round"
-            strokeDasharray={2 * Math.PI * 54}
-            strokeDashoffset={2 * Math.PI * 54}
-            transform="rotate(-90 66 66)"
+            cx="100" cy="100" r="76"
+            stroke="url(#aplGold)" strokeWidth="2.4" strokeLinecap="round"
+            strokeDasharray={2 * Math.PI * 76}
+            strokeDashoffset={2 * Math.PI * 76}
+            transform="rotate(-90 100 100)"
           />
-          <circle className="apl-orbit-dot" cx="66" cy="4" r="2.4" fill="#DEC78E" />
+          <defs>
+            <linearGradient id="aplGold" x1="0" y1="0" x2="200" y2="200">
+              <stop offset="0%" stopColor="#A88B4D" />
+              <stop offset="52%" stopColor="#E8CE91" />
+              <stop offset="100%" stopColor="#C9A85C" />
+            </linearGradient>
+          </defs>
+          {/* Crown emblem, centred in the dial — never over the wordmark */}
+          <g className="apl-crown" stroke="#E8CE91" strokeLinejoin="round" strokeLinecap="round" fill="none">
+            <path d="M74 118 L84 84 L95 102 L100 76 L105 102 L116 84 L126 118 Z" strokeWidth="2.6" />
+            <path d="M79 128 H121" strokeWidth="2" />
+            <path d="M86 136 H114" strokeWidth="1.4" opacity=".65" />
+          </g>
+          <circle cx="100" cy="68" r="3" fill="#F1E8D6" />
+          <circle cx="84" cy="76" r="2" fill="#C9A85C" />
+          <circle cx="116" cy="76" r="2" fill="#C9A85C" />
         </svg>
-        <div className="apl-logo">
-          <Logo light />
-          <span className="apl-sheen" aria-hidden="true" />
-        </div>
       </div>
-      <div className="apl-line" aria-hidden="true"><i ref={lineRef} /></div>
-      <div className="apl-meta" aria-hidden="true">
-        <span className="apl-tag">Timeless by Design</span>
+      <div className="apl-word" aria-hidden="true">
+        {'AUREVÉ'.split('').map((ch, i) => (
+          <span key={i} style={{ animationDelay: `${0.08 + i * 0.07}s` }}>{ch}</span>
+        ))}
+        <sup className="apl-reg">®</sup>
+      </div>
+      <div className="apl-tagline" aria-hidden="true">
+        <i /><span>Timeless by Design</span><i />
+      </div>
+      <div className="apl-progress" aria-hidden="true">
+        <div className="apl-line"><i ref={lineRef} /></div>
         <span ref={countRef} className="apl-count">00%</span>
       </div>
     </div>

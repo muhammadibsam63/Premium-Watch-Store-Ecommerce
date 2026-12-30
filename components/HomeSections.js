@@ -8,7 +8,6 @@ import {
 import ProductCard from './ProductCard';
 import { fmtPKR, productPrice } from '@/lib/utils';
 import { Reveal, Magnetic } from './Motion';
-import { NewsletterForm } from './Footer';
 import { api } from './StoreProvider';
 
 export function SectionHead({ eyebrow, title, href, cta = 'View All', dark = false, align = 'split' }) {
@@ -174,48 +173,6 @@ export function InstagramSection({ images }) {
   );
 }
 
-export function NewsletterSection() {
-  return (
-    <section className="section newsletter-section">
-      <div className="container-wide">
-        <Reveal variant="mask">
-          <div className="newsletter">
-            <img className="newsletter-bg" src="/images/goldDate.jpg" alt="" aria-hidden="true" loading="lazy" />
-            <span className="newsletter-veil" aria-hidden="true" />
-            <div className="newsletter-inner">
-              <span className="eyebrow" style={{ color: 'var(--gold-light)' }}>Newsletter</span>
-              <h2>A Letter From<br />the Atelier</h2>
-              <p>Receive exclusive collection announcements, private previews and selected notes from our atelier.</p>
-              <NewsletterForm />
-              <span className="newsletter-note">One email address. No spam. Unsubscribe in one click.</span>
-            </div>
-          </div>
-        </Reveal>
-      </div>
-    </section>
-  );
-}
-
-export function FinalCTA() {
-  return (
-    <section className="final-cta">
-      <img className="final-cta-bg" src="/images/sunset.jpg" alt="" aria-hidden="true" loading="lazy" />
-      <span className="final-cta-veil" aria-hidden="true" />
-      <div className="container-wide final-cta-inner">
-        <Reveal>
-          <span className="eyebrow" style={{ color: 'var(--gold-light)' }}>AUREVÉ®</span>
-          <h2>Time, Composed<br /><em>For You.</em></h2>
-          <p>Choose a reference from the collection — or compose your own, step by step, and let the atelier build it to order.</p>
-          <div className="final-cta-actions">
-            <Magnetic><Link className="btn btn-gold btn-lg" href="/shop">Explore Collection <ArrowRight size={16} /></Link></Magnetic>
-            <Magnetic><Link className="btn btn-light btn-lg" href="/build-your-watch">Build Your Watch <ArrowUpRight size={16} /></Link></Magnetic>
-          </div>
-        </Reveal>
-      </div>
-    </section>
-  );
-}
-
 
 /* ── Signature Emerald showcase: dark editorial split, real Emerald Royal
       collection pieces listed beside the hero reference. ── */
@@ -325,30 +282,6 @@ export function ChronographShowcase({ products }) {
   );
 }
 
-/* ── Luxury editorial campaign: full-bleed campaign frame. ── */
-export function EditorialCampaign() {
-  return (
-    <section className="campaign-section">
-      <img className="campaign-bg" src="/images/hero-emerald.webp" alt="" aria-hidden="true" loading="lazy" />
-      <span className="campaign-veil" aria-hidden="true" />
-      <div className="container-wide campaign-inner">
-        <Reveal variant="left">
-          <span className="eyebrow" style={{ color: 'var(--gold-light)' }}>The Campaign</span>
-          <h2>Time Is<br /><em>Your Signature.</em></h2>
-          <p>
-            One palette, held with discipline. One promise, kept in small
-            numbered runs. This is AUREVÉ — composed in emerald, finished by
-            hand, and made to be inherited, not replaced.
-          </p>
-          <div className="campaign-actions">
-            <Magnetic><Link className="btn btn-gold btn-lg" href="/shop">EXPLORE COLLECTION <ArrowRight size={16} /></Link></Magnetic>
-            <Magnetic><Link className="btn btn-light btn-lg" href="/journal">Read the Journal</Link></Magnetic>
-          </div>
-        </Reveal>
-      </div>
-    </section>
-  );
-}
 
 /* ── Signature Collections — asymmetric editorial ────────────────────────
    The four signature compositions. Records come from the database; when a

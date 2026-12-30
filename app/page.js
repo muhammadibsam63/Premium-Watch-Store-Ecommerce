@@ -5,8 +5,8 @@ import ProductCard from '@/components/ProductCard';
 import { Reveal, Counter, Magnetic } from '@/components/Motion';
 import {
   ProductRow, RecentlyViewed, TrustSection, MaterialsSection, InstagramSection,
-  NewsletterSection, MarqueeStrip, FinalCTA, SectionHead,
-  SignatureEmerald, AutomaticShowcase, ChronographShowcase, EditorialCampaign,
+  MarqueeStrip, SectionHead,
+  SignatureEmerald, AutomaticShowcase, ChronographShowcase,
   SignatureCollections, FeaturedCollections, ComposingPromo,
 } from '@/components/HomeSections';
 import { getProducts, getCollections, getHeroSlides, getApprovedReviews, getSettings, getJournal, ratingMap, serialize } from '@/lib/data';
@@ -311,9 +311,6 @@ export default async function HomePage() {
     recentlyViewed: (
       <>{      <RecentlyViewed ratings={ratings} />}</>
     ),
-    newsletter: (
-      <>{      <><EditorialCampaign /><NewsletterSection /></>}</>
-    ),
   };
 
   return (
@@ -343,7 +340,6 @@ export default async function HomePage() {
       {sectionOrder.map((key) => (hp[key] !== false
         ? <Fragment key={key}>{sections[key]}</Fragment>
         : null))}
-      <FinalCTA />
     </>
   );
 }
