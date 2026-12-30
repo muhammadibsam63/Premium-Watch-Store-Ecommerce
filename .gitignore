@@ -1,0 +1,10 @@
+node_modules
+.next
+.env*.local
+.aureve-db
+*.log
+# Binary assets live base64-encoded in public-assets.b64.json (restored on prebuild)
+public/images/*.jpg
+public/images/*.webp
+public/icons/*.png
+public/fonts/*.woff2

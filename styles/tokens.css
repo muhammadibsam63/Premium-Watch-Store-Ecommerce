@@ -1,0 +1,42 @@
+:root{
+  /* AUREVÉ® blueprint palette — exact tokens */
+  --emerald:#063D32;            /* Emerald */
+  --deep-forest:#021F19;        /* Deep Forest */
+  --dark-emerald:#041A15;       /* Dark Emerald */
+  --gold:#D6B36A;               /* Gold */
+  --light-gold:#E8CE91;         /* Light Gold */
+  --warm-ivory:#EAE2D3; --warm-cream:#EAE2D3; --champagne-token:#E8CE91; --charcoal:#111714;         /* Warm Ivory */
+  --muted-ivory:#E0D6C2;        /* Muted Ivory */
+  --soft-surface:#EEE8DC;       /* Soft Surface */
+  --text-primary:#111714;       /* Primary Text */
+  --text-secondary:#9B9B8B;     /* Secondary Text */
+  --border:rgba(214,179,106,0.24);
+  /* Legacy aliases remapped onto the blueprint palette (names kept so
+     admin/auth/account surfaces keep working unchanged). Light surfaces
+     step Warm Ivory (page) -> Soft Surface (cards) -> Muted Ivory (bands)
+     so light-on-light keeps visible separation without bright white. */
+  --emerald-2:#063D32; --deep-emerald:var(--dark-emerald);
+  --forest:var(--deep-forest); --deep:var(--deep-forest); --surface:var(--dark-emerald);
+  --gold-light:var(--light-gold); --champagne:var(--light-gold);
+  --gold-muted:#75571F; /* deepened gold for small text on ivory (AA contrast) */
+  --ivory:var(--warm-ivory); --ivory-2:var(--muted-ivory);
+  --cream:var(--warm-ivory); --paper:var(--soft-surface); --white:var(--soft-surface);
+  --ink:var(--text-primary); --muted:var(--text-secondary); --muted-dark:#5C5C4E; /* deepened muted for small text on cream (AA) */
+  --line:var(--border); --line-soft:rgba(6,61,50,.16); --line-strong:rgba(214,179,106,.45);
+  --grad-gold:linear-gradient(120deg,#A98B50,#D6B36A 45%,#E8CE91 70%,#D6B36A);
+  --grad-emerald:radial-gradient(120% 140% at 80% 0%,#063D32 0%,#041A15 45%,#021F19 100%);
+  --grad-forest:linear-gradient(180deg,#041A15 0%,#021F19 100%);
+  --font-display:'Cormorant Garamond',Georgia,serif;
+  --font-head:'Playfair Display',Georgia,serif;
+  --font-body:'Inter',system-ui,sans-serif; --font-utility:'Manrope',system-ui,sans-serif;
+  --fs-display:clamp(2.7rem,6.8vw,5.6rem); --fs-h1:clamp(2.1rem,4.5vw,3.6rem);
+  --fs-h2:clamp(1.75rem,3.4vw,2.8rem); --fs-h3:clamp(1.25rem,2.2vw,1.7rem);
+  --fs-body:1rem; --fs-small:.875rem; --fs-eyebrow:.7rem;
+  --sp-1:.5rem; --sp-2:1rem; --sp-3:1.5rem; --sp-4:2.5rem; --sp-5:4rem; --sp-6:6.5rem;
+  --container:1320px; --container-wide:1560px; --container-narrow:820px;
+  --radius:6px; --radius-sm:4px; --radius-lg:10px;
+  --shadow:0 30px 70px -28px rgba(2,31,25,.45); --shadow-sm:0 14px 34px -16px rgba(2,31,25,.35);
+  --shadow-gold:0 18px 44px -18px rgba(169,139,80,.55);
+  --ease:cubic-bezier(.22,1,.36,1); --dur:.45s;
+  --z-nav:60; --z-drawer:80; --z-modal:90; --z-toast:120; --z-preloader:300;
+}

@@ -1,0 +1,60 @@
+import Link from 'next/link';
+import ShopClient from '@/components/ShopClient';
+import { getProducts, getCategories, getCollections, ratingMap } from '@/lib/data';
+
+export const dynamic = 'force-dynamic';
+export const metadata = { title: 'Shop Luxury Watches', description: 'Browse AUREVÉ automatic, chronograph, minimalist and limited edition luxury watches.' };
+
+export default async function ShopPage({ searchParams }) {
+  const sp = await searchParams;
+  const [products, categories, collections] = await Promise.all([
+    getProducts({}, { featured: -1, createdAt: -1 }, 200), getCategories(), getCollections(),
+  ]);
+  const ratings = await ratingMap(products.map((p) => p.slug));
+  const inStock = products.filter((p) => p.stock > 0).length;
+  return (
+    <>
+      <section className="lx-hero">
+        <span className="lx-hero-index" aria-hidden="true">01</span>
+        <div className="container-wide lx-hero-inner">
+          <nav className="lx-crumbs on-dark" aria-label="Breadcrumb">
+            <Link href="/">Home</Link><span className="sep">/</span><span aria-current="page">Shop</span>
+          </nav>
+          <div style={{ marginTop: '1.6rem' }}><span className="lx-eyebrow on-dark">The Boutique</span></div>
+          <h1>Time, <em>composed</em> in emerald &amp; gold</h1>
+          <p className="lx-lead">
+            Automatic, chronograph, minimalist and limited edition timepieces — each finished by hand,
+            inspected twice, and delivered insured across Pakistan.
+          </p>
+          <div className="lx-hero-meta">
+            <div><b>{products.length}</b><span>References</span></div>
+            <div><b>{collections.length}</b><span>Collections</span></div>
+            <div><b>{inStock}</b><span>In the Atelier</span></div>
+            <div><b>COD</b><span>Pay on Arrival</span></div>
+          </div>
+        </div>
+      </section>
+      <section className="lx-section tight">
+        <div className="container-wide">
+          {/* Curated entry points — each maps to a real category/flag with
+              genuine products behind it (verified against the catalogue). */}
+          <nav className="lx-catnav" aria-label="Shop by category" style={{ paddingTop: 0, marginBottom: '1.6rem' }}>
+              <Link href="/shop" className={!sp.category && !sp.new && !sp.best && !sp.featured ? 'active' : ''}>All Pieces</Link>
+              <Link href="/categories/mens-watches">Men’s Watches</Link>
+              <Link href="/categories/womens-watches">Women’s Watches</Link>
+              <Link href="/categories/automatic-watches">Automatic</Link>
+              <Link href="/categories/chronograph">Chronograph</Link>
+              <Link href="/categories/minimalist">Minimalist</Link>
+              <Link href="/categories/limited-edition">Limited Edition</Link>
+              <Link href="/shop?new=1" className={sp.new === '1' ? 'active' : ''}>New Arrivals</Link>
+              <Link href="/shop?best=1" className={sp.best === '1' ? 'active' : ''}>Best Sellers</Link>
+              <Link href="/shop?featured=1" className={sp.featured === '1' ? 'active' : ''}>Featured</Link>
+              <Link href="/build-your-watch">Build Your Watch</Link>
+          </nav>
+          <ShopClient products={products} categories={categories} collections={collections} ratings={ratings}
+            initial={{ q: sp.q || '', category: sp.category || '', collection: sp.collection || '', new: sp.new === '1', best: sp.best === '1', featured: sp.featured === '1' }} />
+        </div>
+      </section>
+    </>
+  );
+}
