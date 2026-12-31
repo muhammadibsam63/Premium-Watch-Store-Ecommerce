@@ -92,6 +92,7 @@ export default function Hero({ slides }) {
       aria-label="AUREVÉ — Time Is Your Signature"
     >
       <span className="ux-hero-aura" aria-hidden="true" />
+      <span className="ux-hero-grain" aria-hidden="true" />
       <span className="ux-hero-ring" aria-hidden="true" />
       <span className="ux-hero-ghost" aria-hidden="true">{String(idx + 1).padStart(2, '0')}</span>
       <span className="ux-hero-rail" aria-hidden="true">AUREVÉ® — EMERALD ROYAL ATELIER</span>

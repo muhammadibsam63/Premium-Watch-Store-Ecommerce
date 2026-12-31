@@ -848,3 +848,113 @@ article.lx-article.lx-prose>p:first-of-type::first-letter{font-family:inherit;fo
 @media(prefers-reduced-motion:reduce){
   .lx-filter-toggle svg{transition:none!important}
 }
+
+/* ════════════════════════════════════════════════════════════════════
+   V8 SHOP (stream A) — content-driven catalogue cards.
+   Same root-cause fix as luxury-home.css: no height:100% stretch,
+   no flex:1 card body, no auto-margin void below View Details.
+   Shop grid: 3-col desktop, 2-col tablet/mobile. Native cursor only.
+   ════════════════════════════════════════════════════════════════════ */
+.lx-product-grid{align-items:start;gap:var(--grid-gap,1.4rem)}
+.lx-product-cell{display:block;min-width:0;height:auto}
+.lx-product-cell .product-card{flex:none;height:auto}
+.lx-wish-cell .product-card{flex:none;height:auto}
+.lx-related-grid{align-items:start}
+.lx-scope .product-card{
+  background:linear-gradient(180deg,var(--cream-spec,#FAF7EF),var(--warm-ivory,#F2E9D8));
+  border:1px solid var(--hairline-gold,rgba(201,167,93,.34));
+  border-radius:var(--radius-card,3px);box-shadow:var(--shadow-card,0 12px 32px -24px rgba(3,28,22,.42));
+}
+.lx-scope .product-card:hover{border-color:var(--hairline-gold-strong,rgba(201,167,93,.62))}
+.lx-scope .pc-media{background:radial-gradient(90% 90% at 50% 28%,var(--emerald-royal,#073B2E),var(--midnight-green,#031C16))}
+/* Catalogue photography: whole watch visible inside the unified frame */
+.lx-scope .pc-media img.pc-img-main,.lx-scope .pc-media img.pc-img-alt{
+  object-fit:contain;padding:6% 8%;box-sizing:border-box;
+  transition:transform var(--dur-card,.28s) var(--ease-card,cubic-bezier(.22,1,.36,1)),
+             opacity var(--dur-reveal,.32s) var(--ease-card,cubic-bezier(.22,1,.36,1));
+}
+@media(hover:hover) and (pointer:fine){
+  .lx-scope .product-card:hover .pc-media img.pc-img-main{transform:scale(1.035)}
+  .lx-scope .product-card:hover .pc-media img.pc-img-alt{opacity:1;transform:scale(1.015)}
+}
+.lx-scope .pc-body{padding:var(--card-pad,1.05rem 1.15rem 1.15rem);gap:.34rem;flex:none}
+.lx-scope .pc-name{font-size:var(--fs-card-name,1.18rem);color:var(--dark-charcoal,#242820)}
+.lx-scope .pc-name:hover{color:var(--gold-muted,#75602F);text-decoration:none}
+.lx-scope .price{color:var(--emerald-royal,#073B2E)}
+.pc-details-link{
+  display:inline-flex;align-items:center;gap:.45rem;align-self:flex-start;
+  margin-top:.5rem;min-height:32px;font-size:.7rem;font-weight:800;
+  letter-spacing:.18em;text-transform:uppercase;color:var(--gold-muted,#75602F);
+}
+.pc-details-link:hover{color:var(--emerald-royal,#073B2E);text-decoration:none}
+.pc-details-link .pc-details-arrow{transition:transform .2s cubic-bezier(.22,1,.36,1)}
+.pc-details-link:hover .pc-details-arrow{transform:translateX(4px)}
+
+/* Editorial lead cell: magazine proportions, content height */
+@media(min-width:1025px){
+  .lx-product-grid .lx-cell-lead{grid-column:span 2}
+  .lx-product-grid .lx-cell-lead .product-card{
+    display:grid;grid-template-columns:1.2fr 1fr;align-items:stretch}
+  .lx-product-grid .lx-cell-lead .pc-media{aspect-ratio:auto;min-height:0;height:100%}
+  .lx-product-grid .lx-cell-lead .pc-body{
+    justify-content:center;padding:clamp(1.5rem,2.6vw,2.4rem)}
+  .lx-product-grid .lx-cell-lead .pc-name{font-size:1.65rem}
+  .lx-product-grid .lx-cell-lead .pc-meta{white-space:normal}
+}
+@media(max-width:1100px){.lx-product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){
+  .lx-product-grid{gap:var(--grid-gap-sm,.85rem)}
+  .lx-scope .pc-media img.pc-img-main{padding:0}
+  .lx-scope .pc-body{padding:var(--card-pad-sm,.8rem .8rem .9rem)}
+  .lx-scope .pc-name{font-size:var(--fs-card-name-sm,.98rem)}
+}
+/* List view keeps its row geometry without stretching the body void */
+.lx-product-grid.list{align-items:start}
+.lx-product-grid.list .product-card{flex-direction:row;width:100%;height:auto}
+.lx-product-grid.list .pc-body{justify-content:flex-start;flex:1}
+
+/* Filter chips polish */
+.lx-catnav a,.lx-catnav button{
+  min-height:var(--chip-h,38px);padding:var(--chip-pad,.45rem .95rem);
+  border:1px solid var(--hairline-gold,rgba(201,167,93,.34));border-radius:var(--radius-chip,999px);
+  transition:border-color .2s,background .2s,color .2s,transform .2s cubic-bezier(.22,1,.36,1);
+}
+.lx-catnav a:hover,.lx-catnav button:hover{transform:translateY(-1px);border-color:var(--champagne-gold,#C9A75D)}
+.lx-catnav a.active,.lx-catnav button.active{
+  background:var(--emerald-deep,#052B21);color:var(--champagne-light,#E2CC96);
+  border-color:var(--emerald-deep,#052B21)}
+.lx-chip{
+  min-height:36px;padding:.35rem .45rem .35rem .9rem;
+  border:1px solid var(--hairline-gold,rgba(201,167,93,.34));border-radius:var(--radius-chip,999px);
+  background:var(--cream-spec,#FAF7EF);color:var(--emerald-deep,#052B21);
+}
+.lx-chip button{width:24px;height:24px}
+.lx-chip button:hover{background:var(--emerald-deep,#052B21);color:var(--champagne-light,#E2CC96)}
+.lx-active-chips .lx-clear{min-height:36px;color:var(--gold-muted,#75602F)}
+.lx-filter-opt{min-height:40px}
+.lx-toolbar{border-bottom:1px solid var(--hairline-gold,rgba(201,167,93,.34))}
+
+/* Empty state: NO RESULTS + Clear Filters */
+.lx-empty{
+  border:1px dashed var(--hairline-gold-strong,rgba(201,167,93,.62));
+  border-radius:var(--radius-card,3px);
+  background:linear-gradient(180deg,var(--cream-spec,#FAF7EF),var(--warm-ivory,#F2E9D8));
+}
+.lx-empty-eyebrow{
+  font-size:.68rem;font-weight:800;letter-spacing:.38em;text-transform:uppercase;
+  color:var(--gold-muted,#75602F);margin-bottom:.7rem;
+}
+.lx-empty h3{font-family:var(--font-display,Georgia,serif);font-size:1.9rem;font-weight:600}
+
+/* Soft skeleton shimmer */
+.lx-skel,.lx-skel-card .skeleton{
+  background:linear-gradient(100deg,var(--skeleton-base,#E7DCC4) 40%,var(--skeleton-sheen,#F2E9D8) 50%,var(--skeleton-base,#E7DCC4) 60%);
+  background-size:200% 100%;animation:shimmer var(--skeleton-dur,1.6s) ease-in-out infinite;
+}
+.lx-skel-card{border:1px solid var(--hairline-gold,rgba(201,167,93,.34));border-radius:var(--radius-card,3px)}
+.lx-skel-card .media{aspect-ratio:var(--card-media-ratio,4/4.35)}
+@media(prefers-reduced-motion:reduce){
+  .lx-skel{animation:none}
+  .lx-scope .pc-media img,.pc-details-link .pc-details-arrow,
+  .lx-catnav a,.lx-catnav button{transition:none!important}
+}

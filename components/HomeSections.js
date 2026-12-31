@@ -10,12 +10,15 @@ import { fmtPKR, productPrice } from '@/lib/utils';
 import { Reveal, Magnetic, Stagger } from './Motion';
 import { api, useStore } from './StoreProvider';
 
-export function SectionHead({ eyebrow, title, lead, href, cta = 'View All', dark = false, align = 'split' }) {
+export function SectionHead({ eyebrow, title, lead, href, cta = 'View All', dark = false, align = 'split', index }) {
   return (
     <Reveal>
       <div className={`section-head ${align === 'center' ? 'section-head-center' : ''}`}>
         <div className="section-head-copy">
-          <span className="eyebrow" style={dark ? { color: 'var(--gold-light)' } : undefined}>{eyebrow}</span>
+          <span className="eyebrow" style={dark ? { color: 'var(--gold-light)' } : undefined}>
+            {index && <span className="section-index" aria-hidden="true">{index}</span>}
+            {eyebrow}
+          </span>
           <h2>{title}</h2>
           {lead && <p className="section-lead">{lead}</p>}
         </div>
@@ -40,6 +43,52 @@ export function SectionHead({ eyebrow, title, lead, href, cta = 'View All', dark
      compact    Recently Viewed: quiet sand
    GSAP stagger reveal via lib/motion (reduced-motion safe, cleaned
    up on unmount / client navigation). */
+const VARIANT_INDEX = { editorial: '01', signature: '02', arrivals: '03', limited: '04', compact: '05', automatic: '06' };
+
+/* Featured magazine spread: the lead reference gets an asymmetric
+   editorial panel (photograph + real spec ledger), the remaining
+   references sit in a clean 3-column row beneath it. Every value is
+   read from the catalogue record; nothing is invented. */
+function FeaturedSpread({ product, rating }) {
+  const p = product;
+  const specs = [
+    ['Case', [p.caseSize, p.caseMaterial].filter(Boolean).join(' · ')],
+    ['Movement', p.movement],
+    ['Dial', p.dialColor],
+    ['Strap', [p.strapColor, p.strapMaterial].filter(Boolean).join(' ')],
+    ['Availability', p.stock <= 0 ? 'Out of stock' : p.stock <= 3 ? `Only ${p.stock} left` : 'In stock'],
+  ].filter(([, v]) => v);
+  return (
+    <Reveal variant="mask" className="featured-spread-wrap">
+      <article className="featured-spread">
+        <Link href={`/product/${p.slug}`} className="featured-spread-media" aria-label={`View ${p.name}`} data-parallax="0.08">
+          {p.images?.[0]?.url && <img src={p.images[0].url} alt={p.images[0].alt || p.name} loading="lazy" />}
+          <span className="featured-spread-index" aria-hidden="true">N° 01</span>
+        </Link>
+        <div className="featured-spread-body">
+          <span className="eyebrow">{(p.collectionSlug || 'AUREVÉ').replace(/-/g, ' ')}</span>
+          <h3><Link href={`/product/${p.slug}`}>{p.name}</Link></h3>
+          {p.description && <p className="featured-spread-desc">{p.description}</p>}
+          {rating?.count > 0 && (
+            <p className="featured-spread-rating">{rating.avg} ★ from {rating.count} approved review{rating.count === 1 ? '' : 's'}</p>
+          )}
+          <dl className="featured-spread-specs">
+            {specs.map(([k, v]) => (
+              <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
+            ))}
+          </dl>
+          <div className="featured-spread-foot">
+            <span className="featured-spread-price">{fmtPKR(productPrice(p))}</span>
+            <Magnetic>
+              <Link className="btn btn-gold" href={`/product/${p.slug}`}>View Details <ArrowRight size={15} /></Link>
+            </Magnetic>
+          </div>
+        </div>
+      </article>
+    </Reveal>
+  );
+}
+
 export function ProductRow({
   title, eyebrow, lead, products, ratings = {}, href = '/shop',
   tone = 'ivory', stagger = false, limit = 4, variant = 'editorial', cta,
@@ -47,12 +96,15 @@ export function ProductRow({
   if (!products?.length) return null;
   const dark = tone === 'dark';
   const items = products.slice(0, limit);
+  const isEditorial = variant === 'editorial' && items.length > 1;
+  const gridItems = isEditorial ? items.slice(1) : items;
   return (
     <section className={`section product-row showcase showcase-${variant} ${dark ? 'dark-section' : ''} ${tone === 'sand' ? 'tone-sand' : ''}`}>
       <div className="container-wide">
-        <SectionHead eyebrow={eyebrow} title={title} lead={lead} href={href} cta={cta} dark={dark} />
-        <Stagger className={`showcase-grid showcase-grid-${variant} ${stagger ? 'showcase-offset' : ''}`} stagger={0.09}>
-          {items.map((p, i) => (
+        <SectionHead eyebrow={eyebrow} title={title} lead={lead} href={href} cta={cta} dark={dark} index={VARIANT_INDEX[variant]} />
+        {isEditorial && <FeaturedSpread product={items[0]} rating={ratings[items[0].slug]} />}
+        <Stagger className={`showcase-grid showcase-grid-${variant} ${stagger && !isEditorial ? 'showcase-offset' : ''}`} stagger={0.09}>
+          {gridItems.map((p, i) => (
             <div key={p.slug} className={`showcase-cell ${variant === 'arrivals' && i === 0 ? 'showcase-cell-lead' : ''}`}>
               <ProductCard product={p} rating={ratings[p.slug]} />
             </div>

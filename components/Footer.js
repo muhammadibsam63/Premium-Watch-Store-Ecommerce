@@ -176,6 +176,7 @@ export default function Footer() {
         </div>
       </div>
 
+      <p className="footer-statement">Time, composed to be kept — <em>timeless by design.</em></p>
       <div className="footer-giant" aria-hidden="true">AUREVÉ<sup>®</sup></div>
       {showTop && (
         <button className="back-top" aria-label="Back to top" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>

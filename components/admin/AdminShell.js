@@ -9,15 +9,18 @@ import {
   Users, Heart, Megaphone, Home, Sparkles, BookOpen, FileText, Star, Mail,
   MessageSquare, UserCog, KeyRound, Bell, ScrollText, Settings, ShieldCheck,
   Search, Menu, X, LogOut, Activity, PlusCircle, RotateCcw, Images, Quote,
+  PanelLeftClose, PanelLeftOpen,
 } from 'lucide-react';
 import { Toasts, toast } from './ui';
+import CommandPalette from './CommandPalette';
 import { ROLE_LABELS } from '@/lib/utils';
 
 /* Sidebar — final structure (Worker A admin modules):
      CONTROL CENTER  Dashboard / Analytics / Reports
      CATALOGUE       Products / Add Product / Categories / Collections /
                      Inventory / Build Your Watch
-     CUSTOMERS       Users / Customer Activity / Reviews / Wishlists
+     CUSTOMERS       Users / Customer Activity / Reviews / Wishlists /
+                     Support Messages
      COMMERCE        Orders / Payments / Refunds / Shipping /
                      Discounts & Coupons
      CONTENT         Homepage Sections / Hero Slides / Banners / Journal /
@@ -25,12 +28,14 @@ import { ROLE_LABELS } from '@/lib/utils';
      SYSTEM          Admin Users / Roles & Permissions / Notifications /
                      Audit Logs / Settings
    Pre-existing modules not in that list stay reachable after the named
-   items in their group (Support, Marketing, Media, Pages, Admin
-   Management, Security) so nothing is orphaned. Legacy aliases:
+   items in their group (Marketing, Media, Pages, Admin Management,
+   Security) so nothing is orphaned. Legacy aliases:
    /admin/customers → Users, /admin/coupons → Discounts & Coupons,
    /admin/content → Homepage Sections, /admin/wishlist-analytics →
    Wishlists. Items hide when the role lacks the permission; target
-   APIs/pages enforce the same permission server-side. */
+   APIs/pages enforce the same permission server-side.
+   Stream C: command header + Ctrl/Cmd+K palette, persisted desktop
+   collapse with tooltips, mobile slide-over. No custom cursor. */
 const NAV = [
   ['CONTROL CENTER', [
     ['Dashboard', '/admin', 'dashboard', LayoutDashboard],
@@ -80,18 +85,32 @@ const NAV = [
     ['Admin Profile & Security', '/admin/security', 'security', ShieldCheck],
   ]],
 ];
+const COLLAPSE_KEY = 'aureve-admin-collapsed';
 
 export default function AdminShell({ user, perms, bellCount, children }) {
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [tip, setTip] = useState(null);
   const [hash, setHash] = useState('');
-  const [q, setQ] = useState('');
   const [loggingOut, setLoggingOut] = useState(false);
   const mainRef = useRef(null);
 
-  useEffect(() => { setOpen(false); setHash(window.location.hash || ''); }, [pathname]);
+  /* Restore the persisted desktop collapse after mount (SSR-safe). */
+  useEffect(() => {
+    try { setCollapsed(window.localStorage.getItem(COLLAPSE_KEY) === '1'); } catch { /* private mode */ }
+  }, []);
+  const toggleCollapsed = () => {
+    setCollapsed((c) => {
+      try { window.localStorage.setItem(COLLAPSE_KEY, c ? '0' : '1'); } catch { /* ignore */ }
+      return !c;
+    });
+    setTip(null);
+  };
+
+  useEffect(() => { setOpen(false); setTip(null); setHash(window.location.hash || ''); }, [pathname]);
   useEffect(() => {
     const onHash = () => setHash(window.location.hash || '');
     window.addEventListener('hashchange', onHash);
@@ -103,6 +122,18 @@ export default function AdminShell({ user, perms, bellCount, children }) {
     window.addEventListener('keydown', onKey);
     return () => { document.body.style.overflow = ''; window.removeEventListener('keydown', onKey); };
   }, [open ]);
+
+  /* Ctrl/Cmd+K opens the command palette from anywhere in the admin. */
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((v) => !v);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   /* GSAP widget entrance on every admin route (reduced-motion safe). */
   useEffect(() => {
@@ -143,6 +174,14 @@ export default function AdminShell({ user, perms, bellCount, children }) {
   const roleLabel = ROLE_LABELS[user.role] || String(user.role).replace(/_/g, ' ');
   const initials = String(user.name || 'A').split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 
+  /* Collapsed-rail tooltip, positioned fixed so the scrolling sidebar
+     never clips it. Desktop only — the mobile slide-over shows labels. */
+  const showTip = (label) => (e) => {
+    if (!collapsed || window.innerWidth <= 1024) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    setTip({ label, top: r.top + r.height / 2, left: r.right + 12 });
+  };
+
   async function logout() {
     setLoggingOut(true);
     try {
@@ -156,13 +195,19 @@ export default function AdminShell({ user, perms, bellCount, children }) {
   return (
     <div className={`admin-shell${collapsed ? ' is-collapsed' : ''}`}>
       <Toasts />
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} perms={perms} />
+      {tip && (
+        <span className="adm-rail-tip" role="tooltip" style={{ top: tip.top, left: tip.left }}>
+          {tip.label}
+        </span>
+      )}
       <aside className={`admin-side${open ? ' open' : ''}`} aria-label="Admin navigation">
         <div className="adm-brand">
           <p className="adm-word">AUREVÉ</p>
           <p className="adm-sub">Timeless by Design</p>
-          <span className="adm-console"><i />House Console</span>
+          <span className="adm-console"><i />Live Store</span>
         </div>
-        <nav className="admin-nav">
+        <nav className="admin-nav" onMouseLeave={() => setTip(null)}>
           {NAV.map(([g, items]) => {
             const visible = items.filter(([, , perm]) => can(perm));
             if (!visible.length) return null;
@@ -173,9 +218,12 @@ export default function AdminShell({ user, perms, bellCount, children }) {
                   const active = isActive(href);
                   return (
                     <Link key={href} href={href} className={active ? 'active' : ''}
-                      aria-current={active ? 'page' : undefined} title={collapsed ? label : undefined}
-                      onClick={() => setHash(href.includes('#') ? `#${href.split('#')[1]}` : '')}>
-                      <span className="adm-ico"><Icon size={17} strokeWidth={1.9} /></span>
+                      aria-current={active ? 'page' : undefined}
+                      aria-label={collapsed ? label : undefined}
+                      onMouseEnter={showTip(label)} onFocus={showTip(label)}
+                      onBlur={() => setTip(null)}
+                      onClick={() => { setTip(null); setHash(href.includes('#') ? `#${href.split('#')[1]}` : ''); }}>
+                      <span className="adm-ico"><Icon size={16} strokeWidth={1.9} /></span>
                       <span className="adm-nav-label">{label}</span>
                     </Link>
                   );
@@ -184,6 +232,14 @@ export default function AdminShell({ user, perms, bellCount, children }) {
             );
           })}
         </nav>
+        <button type="button" className="adm-collapse-btn" onClick={toggleCollapsed}
+          aria-pressed={collapsed}
+          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          onMouseEnter={showTip(collapsed ? 'Expand sidebar' : 'Collapse sidebar')}
+          onMouseLeave={() => setTip(null)}>
+          {collapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
+          <span className="adm-nav-label">Collapse</span>
+        </button>
         <div className="adm-user">
           <div className="adm-user-row">
             <span className="adm-avatar" aria-hidden="true">{initials}</span>
@@ -205,28 +261,37 @@ export default function AdminShell({ user, perms, bellCount, children }) {
           <div className="adm-topbar-left">
             <button type="button" className="adm-burger" aria-label={open ? 'Close sidebar' : 'Toggle sidebar'}
               aria-expanded={open || !collapsed}
-              onClick={() => (window.innerWidth <= 1024 ? setOpen(!open) : setCollapsed(!collapsed))}>
+              onClick={() => (window.innerWidth <= 1024 ? setOpen(!open) : toggleCollapsed())}>
               {open ? <X size={19} /> : <Menu size={19} />}
             </button>
-            <div>
-              <p className="adm-crumb">{group}</p>
+            <div className="adm-crumb-wrap">
+              <p className="adm-crumb">{group}<span className="adm-crumb-sep" aria-hidden="true"> / </span><span className="adm-crumb-here">{title}</span></p>
               <p className="adm-title">{title}</p>
             </div>
           </div>
           <div className="adm-topbar-right">
-            <form className="adm-search" role="search"
-              onSubmit={(e) => { e.preventDefault(); if (q.trim()) router.push(`/admin/products?q=${encodeURIComponent(q.trim())}`); }}>
-              <Search size={16} />
-              <input className="input" placeholder="Search products…" value={q}
-                onChange={(e) => setQ(e.target.value)} aria-label="Search products" />
-            </form>
+            <button type="button" className="adm-cmd-trigger" onClick={() => setPaletteOpen(true)}
+              aria-label="Open command palette (Control K)" aria-keyshortcuts="Control+K Meta+K">
+              <Search size={16} aria-hidden="true" />
+              <span className="adm-cmd-trigger-label">Search or command…</span>
+              <kbd className="adm-cmd-kbd">⌘K</kbd>
+            </button>
+            <span className="adm-store-status" title="Store status">
+              <i aria-hidden="true" />Live Store
+            </span>
             {can('notifications') && (
             <Link href="/admin/notifications" className="adm-bell" aria-label={`Notifications${bellCount ? `, ${bellCount} unread` : ''}`}>
               <Bell size={18} />
               {bellCount > 0 && <span className="adm-bell-count">{bellCount > 99 ? '99+' : bellCount}</span>}
             </Link>
             )}
-            <span className="adm-role-pill"><i />{roleLabel}</span>
+            <span className="adm-identity" title={`${user.name} · ${user.email}`}>
+              <span className="adm-identity-avatar" aria-hidden="true">{initials}</span>
+              <span className="adm-identity-text">
+                <strong>{user.name}</strong>
+                <span>{roleLabel.toUpperCase()}</span>
+              </span>
+            </span>
           </div>
         </header>
         <main ref={mainRef}>{children}</main>

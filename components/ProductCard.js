@@ -89,15 +89,19 @@ export default function ProductCard({ product, rating }) {
     else toast(r.added ? `${product.name} added to compare` : `${product.name} removed from compare`);
   };
 
-  const badges = (
-    <>
-      {product.limited && <span className="badge badge-gold">Limited</span>}
-      {product.newArrival && <span className="badge">New Arrival</span>}
-      {product.bestseller && <span className="badge badge-gold">Best Seller</span>}
-      {pct > 0 && <span className="badge badge-red">Save {pct}%</span>}
-      {out && <span className="badge badge-red">Sold Out</span>}
-    </>
-  );
+  /* At most two badges — priority to availability, then saving, then
+     editorial flags — so the photograph and wishlist disc stay clear. */
+  const badgeList = [
+    out && <span key="out" className="badge badge-red">Sold Out</span>,
+    pct > 0 && <span key="save" className="badge badge-red">Save {pct}%</span>,
+    product.limited && <span key="limited" className="badge badge-gold">Limited</span>,
+    product.newArrival && <span key="new" className="badge">New Arrival</span>,
+    product.bestseller && <span key="best" className="badge badge-gold">Best Seller</span>,
+  ].filter(Boolean).slice(0, 2);
+  const badges = <>{badgeList}</>;
+  /* Spec line from real catalogue data only. */
+  const specLine = [product.caseSize, product.movement,
+    product.dialColor && `${product.dialColor} dial`].filter(Boolean).join(' · ');
 
   return (
     <>
@@ -123,6 +127,10 @@ export default function ProductCard({ product, rating }) {
           </button>
           <div className="pc-quick">
             <button className="btn pc-quick-view" onClick={() => setQuick(true)}><Eye size={15} /> Quick View</button>
+            <button className={`btn pc-quick-compare ${inCompare ? 'active' : ''}`} onClick={onCompare} aria-pressed={inCompare}
+              aria-label={`${inCompare ? 'Remove' : 'Add'} ${product.name} ${inCompare ? 'from' : 'to'} comparison`}>
+              <Scale size={15} /> Compare
+            </button>
             <button className="btn btn-gold" onClick={onAdd} disabled={busy || out}>
               <ShoppingBag size={15} /> {out ? 'Sold Out' : busy ? 'Adding…' : 'Add to Bag'}
             </button>
@@ -130,8 +138,8 @@ export default function ProductCard({ product, rating }) {
         </div>
         <div className="pc-body">
           {collection && <span className="pc-col">{collection}</span>}
-          <Link href={`/product/${product.slug}`} className="pc-name">{product.name}</Link>
-          <span className="pc-meta">{[product.caseSize, product.movement, product.dialColor && `${product.dialColor} dial`].filter(Boolean).join(' · ')}</span>
+          <Link href={`/product/${product.slug}`} className="pc-name" title={product.name}>{product.name}</Link>
+          {specLine && <span className="pc-meta" title={specLine}>{specLine}</span>}
           {rating?.count > 0 && (
             <span className="stars" aria-label={`Rated ${rating.avg} of 5 from ${rating.count} approved reviews`}>
               {Array.from({ length: 5 }).map((_, i) => (
@@ -149,8 +157,8 @@ export default function ProductCard({ product, rating }) {
               {out ? 'Out of stock' : product.stock <= 3 ? `Only ${product.stock} left` : 'In stock'}
             </span>
           </div>
-          <Link href={`/product/${product.slug}`} className="pc-details-link">
-            View Details <ArrowRight size={13} />
+          <Link href={`/product/${product.slug}`} className="pc-details-link" aria-label={`View details of ${product.name}`}>
+            <span>View Details</span> <ArrowRight size={13} className="pc-details-arrow" aria-hidden="true" />
           </Link>
         </div>
       </article>

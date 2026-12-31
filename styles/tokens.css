@@ -126,3 +126,57 @@
   --z-nav:60; --z-drawer:80; --z-modal:90; --z-progress:110;
   --z-toast:120; --z-preloader:300; --z-skip:400;
 }
+
+/* ════════════════════════════════════════════════════════════════════
+   V8 DESIGN SYSTEM EXTENSION (storefront stream A)
+   Existing token names above are unchanged; everything below is
+   additive so parallel admin/auth surfaces keep resolving as before.
+   ════════════════════════════════════════════════════════════════════ */
+:root{
+  /* Typography scale (fluid, editorial) */
+  --fs-display-xl:clamp(3rem,7.6vw,6.6rem);
+  --fs-h2-editorial:clamp(2rem,3.9vw,3.25rem);
+  --fs-card-name:1.18rem; --fs-card-name-sm:.98rem;
+  --fs-micro:.62rem; --fs-spec:.8rem; --fs-price:1.12rem;
+  --lh-card-name:1.22; --lh-spec:1.45;
+  --tracking-micro:.28em; --tracking-cta:.18em;
+  /* Spacing rhythm */
+  --sp-0:.25rem; --sp-1-5:.75rem; --sp-2-5:1.25rem; --sp-3-5:2rem;
+  --section-y-sm:clamp(2.6rem,5vw,4rem);
+  --card-pad:1.05rem 1.15rem 1.15rem;
+  --card-pad-sm:.8rem .8rem .9rem;
+  /* Grid */
+  --grid-gap:clamp(1rem,1.7vw,1.55rem);
+  --grid-gap-sm:.85rem;
+  --card-media-ratio:4/4.35;
+  --card-media-ratio-lead:16/10.5;
+  /* Hairlines */
+  --hairline-gold:rgba(201,167,93,.34);
+  --hairline-gold-strong:rgba(201,167,93,.62);
+  --hairline-ink:rgba(36,40,32,.14);
+  --hairline-ivory:rgba(242,233,216,.22);
+  /* Radius / shadow */
+  --radius-card:3px; --radius-media:2px; --radius-chip:999px;
+  --shadow-card:0 12px 32px -24px rgba(3,28,22,.42);
+  --shadow-card-hover:0 30px 54px -28px rgba(3,28,22,.5),0 0 0 1px rgba(201,167,93,.38);
+  --shadow-disc:0 8px 20px -8px rgba(3,27,21,.65);
+  /* Buttons / inputs / badges */
+  --btn-h:50px; --btn-h-sm:44px; --btn-pad:.95rem 2rem;
+  --btn-tracking:.18em; --btn-radius:2px;
+  --input-h:52px; --input-radius:2px;
+  --input-border:var(--line-soft); --input-bg:var(--cream-spec);
+  --badge-pad:.3rem .62rem; --badge-fs:.6rem; --badge-tracking:.14em;
+  --chip-h:38px; --chip-pad:.45rem .95rem;
+  /* Skeleton (soft shimmer) */
+  --skeleton-base:var(--soft-cream);
+  --skeleton-sheen:var(--warm-ivory);
+  --skeleton-dur:1.6s;
+  /* Motion: card micro-interactions stay inside 180–320ms */
+  --dur-micro:.2s; --dur-card:.28s; --dur-reveal:.32s;
+  --ease-card:cubic-bezier(.22,1,.36,1);
+  /* Focus + grain */
+  --focus-ring:2px solid var(--champagne-gold);
+  --grain-opacity:.035;
+  /* Stock semantics */
+  --stock-in:#2E7D4F; --stock-low:#B97A16; --stock-out:#B3261E;
+}

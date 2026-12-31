@@ -406,10 +406,11 @@ export default function ShopClient({ products, categories, collections, ratings 
           ) : (
             <div className="lx-empty">
               <div className="lx-empty-mark"><SearchX size={30} /></div>
+              <p className="lx-empty-eyebrow">No Results</p>
               <h3>No timepieces match</h3>
               <p>The atelier holds nothing under this exact refinement. Widen the price or release a filter or two.</p>
               <div className="lx-empty-actions">
-                <button className="lx-btn gold" onClick={clearAll}>Clear All Filters</button>
+                <button className="lx-btn gold" onClick={clearAll}>Clear Filters</button>
                 <Link className="lx-btn ghost" href="/collections">Browse Collections</Link>
               </div>
             </div>

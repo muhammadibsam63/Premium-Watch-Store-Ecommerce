@@ -102,7 +102,7 @@ export default async function HomePage() {
                 <span className="ghost-word" aria-hidden="true">ATELIER</span>
                 <div className="container-wide craft-layout">
                   <Reveal variant="mask" className="craft-media-wrap">
-                    <div className="craft-media">
+                    <div className="craft-media" data-parallax="0.08">
                       <img src="/images/skeleton.jpg" alt="AUREVÉ skeleton reference, finished by hand" loading="lazy" />
                       <img className="craft-media-inset" src="/images/goldDate.jpg" alt="Champagne gold AUREVÉ reference" loading="lazy" />
                       <span className="craft-frame" aria-hidden="true" />
@@ -182,7 +182,7 @@ export default async function HomePage() {
                     <Magnetic><Link className="btn btn-gold btn-lg" href="/build-your-watch">Start Building <ArrowUpRight size={16} /></Link></Magnetic>
                   </Reveal>
                   <Reveal delay={0.1} variant="mask" className="build-media-wrap">
-                    <div className="build-media">
+                    <div className="build-media" data-parallax="0.06">
                       <img src="/images/creamChrono.jpg" alt="Custom AUREVÉ chronograph, composed to order" loading="lazy" />
                       <span className="build-media-card">
                         <span className="eyebrow">Atelier Commission</span>
@@ -217,7 +217,7 @@ export default async function HomePage() {
       <>{      journal.length > 0 && (
               <section className="section journal-section">
                 <div className="container-wide">
-                  <SectionHead eyebrow="The Journal" title="Notes From the Atelier" href="/journal" cta="All Stories" />
+                  <SectionHead eyebrow="The Journal" title="Notes From the Atelier" href="/journal" cta="All Stories" index="07" />
                   <div className="journal-grid">
                     {journal.map((post, i) => (
                       <Reveal key={post.slug} delay={i * 0.09} className={i === 0 ? 'journal-cell-lead' : ''}>
@@ -242,7 +242,7 @@ export default async function HomePage() {
               <section className="section heritage-section">
                 <div className="container-wide heritage-layout">
                   <Reveal variant="mask" className="heritage-media-wrap">
-                    <div className="heritage-media">
+                    <div className="heritage-media" data-parallax="0.08">
                       <img src="/images/pocket.jpg" alt="Heritage pocket watch — classical forms, modern hearts" loading="lazy" />
                       <img className="heritage-media-inset" src="/images/tanRock.jpg" alt="AUREVÉ field watch in natural light" loading="lazy" />
                     </div>
@@ -275,7 +275,7 @@ export default async function HomePage() {
       <>{      (
               <section className="section reviews-section tone-sand">
                 <div className="container-wide">
-                  <SectionHead eyebrow="Client Voices" title="From Verified Owners" align="center" />
+                  <SectionHead eyebrow="Client Voices" title="From Verified Owners" align="center" index="08" />
                   {reviews.length ? (
                     <div className="grid-3">
                       {reviews.map((r, i) => (

@@ -96,3 +96,32 @@
   .admin-shell .usr-avatar{width:34px;height:34px}
   .admin-shell .usr-tbl .badge{font-size:.66rem;padding:.28rem .5rem;white-space:nowrap}
 }
+
+/* ════════════════════════════════════════════════════════════════════
+   STREAM B — CUSTOMER INTELLIGENCE (users list + CRM drawer)
+   Uses shared .admB primitives from luxury-admin.css; only customer-
+   specific pieces live here. Fixed-layout table, no horizontal scroll
+   at desktop; mobile cards. Native cursor only.
+   ════════════════════════════════════════════════════════════════════ */
+.ci-avatar{flex:none;width:40px;height:40px;border-radius:50%;overflow:hidden;display:grid;place-items:center;
+  font-weight:800;font-size:.78rem;letter-spacing:.04em;color:#1c1607;
+  background:linear-gradient(135deg,#E2CC96,var(--champagne-gold,#C9A75D));
+  border:1px solid rgba(184,149,80,.65);box-shadow:0 8px 18px -10px rgba(150,118,52,.8)}
+.ci-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.ci-avatar.is-lg{width:64px;height:64px;font-size:1.15rem}
+.ci-customer{display:flex;gap:.7rem;align-items:center;min-width:0}
+.ci-customer-text{min-width:0}
+.ci-value{font-weight:800;color:var(--emerald-deep,#052B21);white-space:nowrap}
+.ci-orders{font-weight:800;color:var(--emerald-deep,#052B21)}
+.ci-note{border:1px solid rgba(150,118,52,.28);border-radius:11px;padding:.75rem .9rem;margin-bottom:.6rem;
+  background:rgba(255,253,247,.72)}
+.ci-note p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.9rem;line-height:1.6}
+.ci-note small{display:block;margin-top:.4rem;color:var(--muted-dark,#575549);font-size:.74rem}
+.ci-drawer-head{display:flex;gap:1rem;align-items:center;min-width:0}
+.ci-drawer-head .ci-avatar{border-color:rgba(201,167,93,.7)}
+.ci-contact-link{color:var(--gold-muted,#75602F);font-weight:700;text-decoration:none;overflow-wrap:anywhere}
+.ci-contact-link:hover{text-decoration:underline;text-underline-offset:3px}
+@media(max-width:820px){
+  .ci-avatar{width:44px;height:44px}
+  .ci-avatar.is-lg{width:56px;height:56px}
+}
