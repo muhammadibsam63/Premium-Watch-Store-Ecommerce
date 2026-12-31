@@ -28,9 +28,9 @@ export default async function ShopPage({ searchParams }) {
           </p>
           <div className="lx-hero-meta">
             <div><b>{products.length} TIMEPIECES</b><span>In the Collection</span></div>
-            <div><b>{collections.length}</b><span>Collections</span></div>
-            <div><b>{inStock}</b><span>In the Atelier</span></div>
-            <div><b>COD</b><span>Pay on Arrival</span></div>
+            <div><b>{collections.length} COLLECTIONS</b><span>House Lines</span></div>
+            <div><b>{inStock} IN STOCK</b><span>In the Atelier</span></div>
+            <div><b>COD AVAILABLE</b><span>Pay on Arrival</span></div>
           </div>
           {collections.filter((c) => c.image).length > 0 && (
             <nav className="lx-hero-photos" aria-label="Collections">
@@ -46,25 +46,11 @@ export default async function ShopPage({ searchParams }) {
       </section>
       <section className="lx-section tight">
         <div className="container-wide">
-          {/* Curated entry points — each maps to a real category/flag with
-              genuine products behind it (verified against the catalogue). */}
-          <nav className="lx-catnav" aria-label="Shop by category" style={{ paddingTop: 0, marginBottom: '1.6rem' }}>
-              <Link href="/shop" className={!sp.category && !sp.new && !sp.best && !sp.featured ? 'active' : ''}>All Pieces</Link>
-              {[...categories]
-                .map((c) => ({ ...c, count: products.filter((p) => p.categorySlugs?.includes(c.slug)).length }))
-                .filter((c) => c.count > 0)
-                .sort((a, b) => b.count - a.count)
-                .slice(0, 6)
-                .map((c) => (
-                  <Link key={c.slug} href={`/categories/${c.slug}`}
-                    className={sp.category === c.slug ? 'active' : ''}>{c.name}</Link>
-                ))}
-              <Link href="/shop?new=1" className={sp.new === '1' ? 'active' : ''}>New Arrivals</Link>
-              <Link href="/shop?best=1" className={sp.best === '1' ? 'active' : ''}>Best Sellers</Link>
-              <Link href="/shop?featured=1" className={sp.featured === '1' ? 'active' : ''}>Featured</Link>
-              <Link href="/build-your-watch">Build Your Watch</Link>
-          </nav>
-          <ShopClient products={products} categories={categories} collections={collections} ratings={ratings}
+          {/* Category strip lives inside ShopClient so every entry is a
+              live filter wired to the same state as the sidebar (no
+              navigation, no reload); entries with zero real matches are
+              hidden there rather than shown as dead links. */}
+          <ShopClient showStrip products={products} categories={categories} collections={collections} ratings={ratings}
             initial={{ q: sp.q || '', category: sp.category || '', collection: sp.collection || '', new: sp.new === '1', best: sp.best === '1', featured: sp.featured === '1' }} />
         </div>
       </section>

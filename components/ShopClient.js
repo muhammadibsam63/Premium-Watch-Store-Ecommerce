@@ -43,7 +43,7 @@ function Group({ title, children, selected = 0, open = false, onToggle }) {
   );
 }
 
-export default function ShopClient({ products, categories, collections, ratings = {}, initial = {}, locked = {} }) {
+export default function ShopClient({ products, categories, collections, ratings = {}, initial = {}, locked = {}, showStrip = false }) {
   const { addToCart } = useStore();
   const priceCeil = useMemo(() => {
     const max = Math.max(0, ...products.map((p) => productPrice(p) || 0));
@@ -95,7 +95,7 @@ export default function ShopClient({ products, categories, collections, ratings 
   /* Expandable filter groups: primary refinements open, the rest one tap
      away; a group holding an active selection always shows its count. */
   const [openGroups, setOpenGroups] = useState({
-    Search: true, 'Price Range': true, Category: true, Collection: true, Availability: true,
+    Search: true, 'Price Range': true, 'Category & Style': true, Collection: true, Availability: true,
   });
   const [compare, setCompare] = useState([]);
   const [compareOpen, setCompareOpen] = useState(false);
@@ -196,6 +196,81 @@ export default function ShopClient({ products, categories, collections, ratings 
     setMinRating(0); setMinPrice(null); setMaxPrice(null); setQ(''); setVisible(PAGE);
   }, [locked.category, locked.collection]);
 
+  /* ── Category strip (shop only) ────────────────────────────────────
+     Every entry is a preset over the SAME facet state the sidebar
+     uses — no navigation, no separate filter engine. Mapping is
+     honest to fields present in the data:
+       MEN'S     → gender facet ('men')
+       STAINLESS → case-material facet, steel case values actually
+                   present (stainless / polished / brushed steel)
+       AUTOMATIC → movement facet, values containing 'Automatic'
+       CLASSIC   → category facet ('classic')
+       DRESS     → category facet ('dress-watches')
+       LEATHER   → strap-material facet ('Leather')
+       NEW / BEST SELLERS → newArrival / bestseller flags
+     Counts are computed from the live catalogue with the identical
+     predicate the filter applies; an entry with zero matches is
+     hidden instead of rendered as a dead/fake chip. */
+  const stripPresets = useMemo(() => {
+    const steelCases = uniq('caseMaterial').filter((m) => /^(stainless|polished|brushed) steel$/i.test(m));
+    const autoMovements = uniq('movement').filter((m) => /automatic/i.test(m));
+    const leatherStrap = uniq('strapMaterial').filter((m) => /^leather$/i.test(m));
+    const hasMen = products.some((p) => p.gender === 'men');
+    return [
+      { key: 'all', label: 'ALL PIECES', count: products.length },
+      hasMen && { key: 'mens', label: "MEN'S", count: countBy((p) => p.gender === 'men') },
+      steelCases.length && { key: 'stainless', label: 'STAINLESS', values: steelCases, count: countBy((p) => steelCases.includes(p.caseMaterial)) },
+      autoMovements.length && { key: 'automatic', label: 'AUTOMATIC', values: autoMovements, count: countBy((p) => autoMovements.includes(p.movement)) },
+      { key: 'classic', label: 'CLASSIC', count: countBy((p) => p.categorySlugs?.includes('classic')) },
+      { key: 'dress', label: 'DRESS', count: countBy((p) => p.categorySlugs?.includes('dress-watches')) },
+      leatherStrap.length && { key: 'leather', label: 'LEATHER', values: leatherStrap, count: countBy((p) => leatherStrap.includes(p.strapMaterial)) },
+      { key: 'new', label: 'NEW', count: countBy((p) => p.newArrival) },
+      { key: 'best', label: 'BEST SELLERS', count: countBy((p) => p.bestseller) },
+    ].filter((s) => s && s.count > 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [products]);
+  const sameSet = (a, b) => a.length === b.length && a.every((v) => b.includes(v));
+  /* A strip entry reads active only when its facet holds exactly the
+     preset and no other strip-controlled facet is engaged — sidebar
+     refinements beyond the preset honestly clear the highlight. */
+  const stripActive = (preset) => {
+    const engaged = {
+      mens: genders.length > 0, stainless: materials.length > 0,
+      automatic: movements.length > 0, classic: cats.length > 0,
+      dress: cats.length > 0, leather: straps.length > 0,
+      new: onlyNew, best: onlyBest, featured: onlyFeatured,
+    };
+    if (preset.key === 'all') return !Object.values(engaged).some(Boolean);
+    const exact = {
+      mens: sameSet(genders, ['men']),
+      stainless: sameSet(materials, preset.values || []),
+      automatic: sameSet(movements, preset.values || []),
+      classic: sameSet(cats, ['classic']),
+      dress: sameSet(cats, ['dress-watches']),
+      leather: sameSet(straps, preset.values || []),
+      new: onlyNew, best: onlyBest,
+    }[preset.key];
+    const others = Object.entries(engaged)
+      .filter(([k]) => k !== preset.key && !(preset.key === 'classic' && k === 'dress') && !(preset.key === 'dress' && k === 'classic'))
+      .some(([, v]) => v);
+    return !!exact && !others;
+  };
+  const applyStrip = (preset) => {
+    if (preset.key === 'all') { clearAll(); return; }
+    /* Preset replaces the strip-controlled facets only; search, price,
+       collection, dial, size, availability etc. stay as the shopper
+       left them. */
+    setGenders(preset.key === 'mens' ? ['men'] : []);
+    setMaterials(preset.key === 'stainless' ? preset.values : []);
+    setMovements(preset.key === 'automatic' ? preset.values : []);
+    setCats(preset.key === 'classic' ? ['classic'] : preset.key === 'dress' ? ['dress-watches'] : (locked.category ? [locked.category] : []));
+    setStraps(preset.key === 'leather' ? preset.values : []);
+    setOnlyNew(preset.key === 'new');
+    setOnlyBest(preset.key === 'best');
+    setOnlyFeatured(false);
+    resetVisible();
+  };
+
   /* Mobile filter drawer: Escape + scroll lock */
   useEffect(() => {
     if (!filtersOpen) return;
@@ -232,7 +307,9 @@ export default function ShopClient({ products, categories, collections, ratings 
     </label>
   );
   const facet = (title, key, list, set, suffix = '') => {
-    const values = uniq(key);
+    /* Zero-match values never render (a selected value always stays
+       visible so it can be released). */
+    const values = uniq(key).filter((m) => list.includes(m) || countBy((p) => p[key] === m) > 0);
     if (!values.length) return null;
     return (
       <Group title={title} selected={list.length} {...groupProps(title)}>
@@ -248,6 +325,19 @@ export default function ShopClient({ products, categories, collections, ratings 
 
   return (
     <div className="lx-scope">
+      {showStrip && stripPresets.length > 1 && (
+        <nav className="lx-strip" aria-label="Shop by category">
+          {stripPresets.map((preset) => {
+            const active = stripActive(preset);
+            return (
+              <button key={preset.key} type="button" className={active ? 'active' : ''}
+                aria-pressed={active} onClick={() => applyStrip(preset)}>
+                {preset.label}<span className="lx-strip-count">{preset.count}</span>
+              </button>
+            );
+          })}
+        </nav>
+      )}
       <div className={`lx-filter-scrim ${filtersOpen ? 'open' : ''}`} onClick={() => setFiltersOpen(false)} aria-hidden="true" />
       <div className={`lx-shop-layout ${railHidden ? 'rail-hidden' : ''}`}>
         <aside className={`lx-filters ${filtersOpen ? 'open' : ''}`} aria-label="Refine timepieces">
@@ -258,7 +348,7 @@ export default function ShopClient({ products, categories, collections, ratings 
               <button className="icon-btn lx-filters-btn" onClick={() => setFiltersOpen(false)} aria-label="Close filters"><X /></button>
             </span>
           </div>
-
+          <div className="lx-filters-scroll">
           <Group title="Search" {...groupProps("Search")}>
             <div className="lx-searchbox">
               <Search size={17} aria-hidden="true" />
@@ -289,8 +379,8 @@ export default function ShopClient({ products, categories, collections, ratings 
           </Group>
 
           {!locked.category && categories.length > 0 && (
-            <Group title="Category" {...groupProps("Category")} selected={cats.length}>
-              {categories.map((c) => (
+            <Group title="Category & Style" {...groupProps("Category & Style")} selected={cats.length}>
+              {categories.filter((c) => cats.includes(c.slug) || countBy((p) => p.categorySlugs?.includes(c.slug)) > 0).map((c) => (
                 <Opt key={c.slug} label={c.name} checked={cats.includes(c.slug)}
                   count={countBy((p) => p.categorySlugs?.includes(c.slug))}
                   onChange={() => toggle(cats, setCats, c.slug)} />
@@ -299,7 +389,7 @@ export default function ShopClient({ products, categories, collections, ratings 
           )}
           {!locked.collection && collections.length > 0 && (
             <Group title="Collection" {...groupProps("Collection")} selected={cols.length}>
-              {collections.map((c) => (
+              {collections.filter((c) => cols.includes(c.slug) || countBy((p) => p.collectionSlug === c.slug) > 0).map((c) => (
                 <Opt key={c.slug} label={c.name} checked={cols.includes(c.slug)}
                   count={countBy((p) => p.collectionSlug === c.slug)}
                   onChange={() => toggle(cols, setCols, c.slug)} />
@@ -366,9 +456,14 @@ export default function ShopClient({ products, categories, collections, ratings 
             <Opt label="Featured" checked={onlyFeatured} count={countBy((p) => p.featured)}
               onChange={() => { setOnlyFeatured(!onlyFeatured); resetVisible(); }} />
           </Group>
-          <div style={{ padding: '1.1rem 0 1.4rem' }}>
-            <button className="lx-btn gold block lx-filters-btn" onClick={() => setFiltersOpen(false)}>
-              Show {filtered.length} timepiece{filtered.length === 1 ? '' : 's'}
+          </div>
+          {/* Mobile drawer footer — filters apply live, so Apply closes
+              with the live result count; Reset clears every refinement.
+              Hidden on desktop where the rail is always visible. */}
+          <div className="lx-filters-foot">
+            <button className="lx-btn ghost" onClick={clearAll} disabled={activeCount === 0}>Reset</button>
+            <button className="lx-btn gold" onClick={() => setFiltersOpen(false)}>
+              Apply · Show {filtered.length} timepiece{filtered.length === 1 ? '' : 's'}
             </button>
           </div>
         </aside>
@@ -381,7 +476,7 @@ export default function ShopClient({ products, categories, collections, ratings 
             </span>
             <div className="lx-toolbar-tools">
               <button className="lx-btn ghost sm lx-filter-toggle-btn"
-                onClick={() => (window.innerWidth <= 1100 ? setFiltersOpen(true) : setRailHidden((v) => !v))}
+                onClick={() => (window.matchMedia('(max-width: 960px)').matches ? setFiltersOpen(true) : setRailHidden((v) => !v))}
                 aria-expanded={railHidden ? false : true} aria-label="Toggle filters">
                 <SlidersHorizontal size={15} /> FILTER{activeCount ? ` (${activeCount})` : ''}
               </button>

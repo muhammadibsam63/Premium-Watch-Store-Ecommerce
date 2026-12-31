@@ -85,7 +85,10 @@ export default async function HomePage() {
     collections: (
       <>
         <SignatureCollections collections={collections} />
-        <FeaturedCollections collections={orderedCollections} />
+        <FeaturedCollections
+          collections={orderedCollections}
+          startIndex={collections.filter((c) => ['emerald-royal', 'limited-editions', 'chronograph-atelier', 'nocturne', 'sovereign-series'].includes(c.slug)).length + 1}
+        />
       </>
     ),
     featured: (
@@ -116,20 +119,23 @@ export default async function HomePage() {
                       sealed for its owner — sapphire crystal over the dial, movement regulated,
                       case polished to a quiet mirror.
                     </p>
-                    <ul className="feature-list">
+                    <ol className="feature-list craft-chapters">
                       <li>
+                        <span className="craft-chapter-num" aria-hidden="true">01</span>
                         <span className="fi"><i className="fa-solid fa-gem" aria-hidden="true" /></span>
-                        <div><strong>Sapphire &amp; Hand Finishing</strong><p className="muted small">Sapphire crystal on every reference, cases finished by hand.</p></div>
+                        <div><strong>CRAFTED FOR TIME</strong><p className="muted small">Sapphire crystal on every reference, cases finished by hand — composed to be kept for decades.</p></div>
                       </li>
                       <li>
+                        <span className="craft-chapter-num" aria-hidden="true">02</span>
                         <span className="fi"><i className="fa-solid fa-gears" aria-hidden="true" /></span>
-                        <div><strong>Regulated Movements</strong><p className="muted small">Automatic and manual calibres regulated and inspected before casing.</p></div>
+                        <div><strong>ART OF MOVEMENT</strong><p className="muted small">Automatic and manual calibres regulated and inspected before casing.</p></div>
                       </li>
                       <li>
+                        <span className="craft-chapter-num" aria-hidden="true">03</span>
                         <span className="fi"><i className="fa-solid fa-certificate" aria-hidden="true" /></span>
-                        <div><strong>Numbered Limited Editions</strong><p className="muted small">Small runs, individually numbered. When a reference closes, it does not return.</p></div>
+                        <div><strong>DETAIL IS EVERYTHING</strong><p className="muted small">Inspected twice, sealed for one owner. Limited editions are small runs, individually numbered — when a reference closes, it does not return.</p></div>
                       </li>
-                    </ul>
+                    </ol>
                     <div className="craft-stats">
                       <div><Counter value={300} suffix="m" /><span>Maximum Water Resistance</span></div>
                       <div><Counter value={2} suffix="-Year" /><span>Warranty</span></div>
@@ -327,6 +333,17 @@ export default async function HomePage() {
   return (
     <>
       <Hero slides={slides} />
+      {/* Tonal transition out of the hero: forest ground easing toward
+          the ivory chapters, labelled toward the Automatic showcase.
+          Section order itself stays Homepage-Studio controlled. */}
+      <div className="hero-automatic-divider">
+        <div className="container-wide hero-automatic-divider-inner">
+          <span className="hero-automatic-label">Automatic — Wound by Your Wrist</span>
+          <span className="hero-automatic-rule" aria-hidden="true" />
+          <span className="hero-automatic-est">EST. IN EMERALD</span>
+          <Link className="hero-automatic-link" href="#automatic">Discover <ArrowRight size={14} /></Link>
+        </div>
+      </div>
       <MarqueeStrip />
       <HouseChapter />
       <ComposingPromo />

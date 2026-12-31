@@ -69,8 +69,12 @@ function AnnouncementBar({ announcement }) {
           {iconClass && <Fa c={iconClass} s={13} />}
           <span>{text}</span>
         </p>
-        <span className="announce-side announce-side-r" aria-hidden="true">
-          {notices.map((_, n) => <i key={n} className={n === i % notices.length ? 'on' : ''} />)}
+        <span className="announce-side announce-side-r">
+          {notices.map(([, label], n) => (
+            <button key={n} type="button" className={`announce-dot ${n === i % notices.length ? 'on' : ''}`}
+              aria-label={`Announcement ${n + 1}: ${label}`} aria-current={n === i % notices.length || undefined}
+              onClick={() => setI(n)}><i aria-hidden="true" /></button>
+          ))}
         </span>
       </div>
     </div>
@@ -78,7 +82,7 @@ function AnnouncementBar({ announcement }) {
 }
 
 export default function Header({ announcement }) {
-  const { cart, setCart, cartOpen, setCartOpen, cartCount, wishCount, toast } = useStore();
+  const { cart, setCart, cartOpen, setCartOpen, cartCount, wishCount, toast, lastAdded, clearLastAdded } = useStore();
   const [scrolled, setScrolled] = useState(false);
   const [mega, setMega] = useState(null);
   const [mobile, setMobile] = useState(false);
@@ -221,7 +225,7 @@ export default function Header({ announcement }) {
         </div>
       </header>
 
-      <div className={`mobile-drawer ${mobile ? 'open' : ''}`} aria-hidden={!mobile}>
+      <div className={`mobile-drawer fc-mobile-full ${mobile ? 'open' : ''}`} aria-hidden={!mobile}>
         <div className="scrim" onClick={() => setMobile(false)} />
         <aside className="panel" aria-label="Menu">
           <div className="mobile-head">
@@ -243,6 +247,13 @@ export default function Header({ announcement }) {
               <Link key={h + l} href={h} onClick={() => setMobile(false)}>{l}</Link>
             ))}
           </div>
+          <div className="fc-mobile-actions">
+            <Link href="/account" onClick={() => setMobile(false)}><Fa c="fa-regular fa-user" s={17} /><span>Account</span></Link>
+            <Link href="/wishlist" onClick={() => setMobile(false)}><Fa c="fa-regular fa-heart" s={17} /><span>Wishlist{wishCount > 0 ? ` (${wishCount})` : ''}</span></Link>
+            <button type="button" onClick={() => { setMobile(false); setCartOpen(true); }}>
+              <Fa c="fa-solid fa-bag-shopping" s={17} /><span>Bag{cartCount > 0 ? ` (${cartCount})` : ''}</span>
+            </button>
+          </div>
           <div className="mobile-foot">
             <a href="https://wa.me/923228742404" target="_blank" rel="noreferrer"><Fa c="fa-brands fa-whatsapp" s={17} /> 03228742404</a>
             <a href="mailto:muhammadibsam63@gmail.com"><Fa c="fa-regular fa-envelope" s={15} /> muhammadibsam63@gmail.com</a>
@@ -263,6 +274,16 @@ export default function Header({ announcement }) {
             </div>
             <button className="icon-btn" onClick={() => setCartOpen(false)} aria-label="Close bag"><Fa c="fa-solid fa-xmark" s={19} /></button>
           </div>
+          {lastAdded && cartOpen && (
+            <div className="fc-added" role="status">
+              {lastAdded.image && <img src={lastAdded.image} alt="" loading="lazy" decoding="async" />}
+              <span className="fc-added-body">
+                <span className="fc-added-title"><Fa c="fa-solid fa-circle-check" s={14} /> Added to Bag</span>
+                {lastAdded.name && <span className="fc-added-name">{lastAdded.name}</span>}
+              </span>
+              <button type="button" className="icon-btn" aria-label="Dismiss confirmation" onClick={clearLastAdded}><Fa c="fa-solid fa-xmark" s={14} /></button>
+            </div>
+          )}
           <div className="drawer-body">
             {!cart?.items?.filter((i) => !i.savedForLater).length ? (
               <div className="empty drawer-empty">
@@ -293,6 +314,21 @@ export default function Header({ announcement }) {
           </div>
           {cart?.items?.some((i) => !i.savedForLater) && (
             <div className="drawer-foot">
+              {(() => {
+                const THRESHOLD = 300000;
+                const subtotal = cart.subtotal || 0;
+                const pct = Math.min(100, Math.round((subtotal / THRESHOLD) * 100));
+                return (
+                  <div className="fc-concierge">
+                    <p>{subtotal >= THRESHOLD
+                      ? <><Fa c="fa-solid fa-gem" s={13} /> Complimentary shipping unlocked — with our compliments.</>
+                      : <><Fa c="fa-solid fa-truck-fast" s={13} /> {fmtPKR(THRESHOLD - subtotal)} away from complimentary shipping across Pakistan.</>}</p>
+                    <span className="fc-concierge-track" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Progress to complimentary shipping">
+                      <span style={{ width: `${pct}%` }} />
+                    </span>
+                  </div>
+                );
+              })()}
               <div className="summary-row"><span>Subtotal</span><strong>{fmtPKR(cart.subtotal)}</strong></div>
               {cart.discount > 0 && <div className="summary-row"><span>Discount</span><strong className="gold">-{fmtPKR(cart.discount)}</strong></div>}
               <div className="summary-row"><span>Shipping</span><strong>{cart.shippingFee === 0 ? 'Complimentary' : fmtPKR(cart.shippingFee)}</strong></div>
@@ -319,14 +355,21 @@ export default function Header({ announcement }) {
 function SearchOverlay({ close }) {
   const [q, setQ] = useState('');
   const [results, setResults] = useState([]);
+  const [suggested, setSuggested] = useState([]);
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [active, setActive] = useState(-1);
   const router = useRouter();
   const timer = useRef(null);
+  const listRef = useRef(null);
 
-  useEffect(() => { try { setHistory(JSON.parse(localStorage.getItem('aureve_search_history') || '[]')); } catch {} }, []);
+  useEffect(() => {
+    try { setHistory(JSON.parse(localStorage.getItem('aureve_search_history') || '[]')); } catch {}
+    /* Suggested pieces: real catalogue results, never invented. */
+    api('/api/search?q=Emerald').then((d) => setSuggested((d.products || []).slice(0, 4))).catch(() => {});
+  }, []);
   const onChange = (v) => {
-    setQ(v);
+    setQ(v); setActive(-1);
     clearTimeout(timer.current);
     if (v.trim().length < 2) { setResults([]); setLoading(false); return; }
     setLoading(true);
@@ -340,24 +383,82 @@ function SearchOverlay({ close }) {
     try { localStorage.setItem('aureve_search_history', JSON.stringify(h)); } catch {}
     close(); router.push(`/search?q=${encodeURIComponent(term)}`);
   };
-  const submit = (e) => { e.preventDefault(); if (q.trim()) go(q.trim()); };
+  const openHref = (href) => { close(); router.push(href); };
+
+  /* Flat keyboard-navigable command list. */
+  const searching = q.trim().length >= 2;
+  const items = searching
+    ? results.map((p) => ({ kind: 'product', key: `p-${p.slug}`, href: `/product/${p.slug}`, product: p }))
+    : [
+        ...suggested.map((p) => ({ kind: 'product', key: `s-${p.slug}`, href: `/product/${p.slug}`, product: p, suggested: true })),
+        ...COLLECTION_LINKS.slice(0, 4).map(([label, href, tag, image]) => ({ kind: 'collection', key: `c-${href}`, href, label, tag, image })),
+      ];
+  const onKeyDown = (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (!items.length) return;
+      e.preventDefault();
+      setActive((v) => {
+        const next = e.key === 'ArrowDown' ? v + 1 : v - 1;
+        return next < 0 ? items.length - 1 : next >= items.length ? 0 : next;
+      });
+      return;
+    }
+    if (e.key === 'Enter' && active >= 0 && items[active]) {
+      e.preventDefault();
+      openHref(items[active].href);
+    }
+  };
+  useEffect(() => {
+    listRef.current?.querySelector(`[data-idx="${active}"]`)?.scrollIntoView({ block: 'nearest' });
+  }, [active]);
+  const submit = (e) => { e.preventDefault(); if (active >= 0 && items[active]) openHref(items[active].href); else if (q.trim()) go(q.trim()); };
+
+  const renderItem = (item, idx) => {
+    const p = item.product;
+    return (
+      <Link key={item.key} href={item.href} onClick={close} data-idx={idx}
+        id={`fc-search-opt-${idx}`} role="option" aria-selected={idx === active}
+        className={`search-result fc-search-item ${idx === active ? 'fc-active' : ''}`}
+        onMouseEnter={() => setActive(idx)}>
+        {(p?.images?.[0]?.url || item.image) && (
+          <img src={p?.images?.[0]?.url || item.image} alt="" loading="lazy" decoding="async" />
+        )}
+        <span className="search-result-body">
+          <strong>{p ? p.name : item.label}</strong>
+          <span className="small muted">{p ? [p.movement, p.caseSize].filter(Boolean).join(' · ') : item.tag}</span>
+        </span>
+        <span className="fc-search-meta">
+          {p
+            ? <span className="price">{fmtPKR(p.salePrice && p.salePrice < p.price ? p.salePrice : p.price)}</span>
+            : <span className="fc-search-kind">Collection</span>}
+          <Fa c="fa-solid fa-arrow-right" s={12} />
+        </span>
+      </Link>
+    );
+  };
+
   return (
     <div className="overlay search-overlay search-curtain" role="dialog" aria-modal="true" aria-label="Search" onClick={close}>
-      <div className="search-box" onClick={(e) => e.stopPropagation()}>
+      <div className="search-box fc-search-box" onClick={(e) => e.stopPropagation()}>
         <div className="search-head">
           <span className="eyebrow">Search the Atelier</span>
           <button className="icon-btn" type="button" onClick={close} aria-label="Close search"><Fa c="fa-solid fa-xmark" s={19} /></button>
         </div>
         <form onSubmit={submit} className="search-form">
           <Fa c="fa-solid fa-magnifying-glass" s={18} className="search-form-icon" />
-          <input autoFocus value={q} onChange={(e) => onChange(e.target.value)} placeholder="Search watches, collections, movements…" aria-label="Search products" />
+          <input autoFocus value={q} onChange={(e) => onChange(e.target.value)} onKeyDown={onKeyDown}
+            placeholder="Search watches, collections, movements…" aria-label="Search products"
+            role="combobox" aria-expanded={items.length > 0} aria-controls="fc-search-list"
+            aria-activedescendant={active >= 0 ? `fc-search-opt-${active}` : undefined} />
+          <kbd className="fc-kbd" aria-hidden="true">↑↓</kbd>
           <button className="btn btn-gold" type="submit">Search</button>
         </form>
-        {history.length > 0 && !q && (
+        {!q && history.length > 0 && (
           <div className="search-history">
             <span className="eyebrow">Recent Searches</span>
             <div className="flex gap-sm wrap">
-              {history.map((h) => <button key={h} className="variant-chip" onClick={() => go(h)}>{h}</button>)}
+              {history.map((h) => <button key={h} className="variant-chip" onClick={() => go(h)}><Fa c="fa-solid fa-clock-rotate-left" s={11} /> {h}</button>)}
             </div>
           </div>
         )}
@@ -371,19 +472,14 @@ function SearchOverlay({ close }) {
             </div>
           </div>
         )}
-        <div className="search-results">
-          {loading && <p className="muted search-note">Searching the atelier…</p>}
-          {results.map((p) => (
-            <Link key={p.slug} href={`/product/${p.slug}`} className="search-result" onClick={close}>
-              {p.images?.[0]?.url && <img src={p.images[0].url} alt={p.name} loading="lazy" decoding="async" />}
-              <span className="search-result-body">
-                <strong>{p.name}</strong>
-                <span className="small muted">{[p.movement, p.caseSize].filter(Boolean).join(' · ')}</span>
-              </span>
-              <span className="price">{fmtPKR(p.salePrice && p.salePrice < p.price ? p.salePrice : p.price)}</span>
-            </Link>
-          ))}
-          {!loading && q.trim().length >= 2 && results.length === 0 && (
+        <div className="search-results" ref={listRef} id="fc-search-list" role="listbox" aria-label="Search suggestions">
+          {!searching && suggested.length > 0 && <p className="fc-search-group">Suggested Pieces</p>}
+          {!searching && items.filter((i) => i.suggested).map((item) => renderItem(item, items.indexOf(item)))}
+          {!searching && <p className="fc-search-group">Collections</p>}
+          {!searching && items.filter((i) => i.kind === 'collection').map((item) => renderItem(item, items.indexOf(item)))}
+          {searching && loading && <p className="muted search-note">Searching the atelier…</p>}
+          {searching && items.map((item, idx) => renderItem(item, idx))}
+          {!loading && searching && results.length === 0 && (
             <div className="search-empty">
               <p className="search-note">No timepieces match “{q.trim()}”.</p>
               <p className="muted small">Try a collection name — Emerald Royal, Chronograph, Minimalist — or browse the full boutique.</p>
@@ -394,6 +490,7 @@ function SearchOverlay({ close }) {
             </div>
           )}
         </div>
+        <p className="fc-search-hint" aria-hidden="true"><kbd>↑</kbd><kbd>↓</kbd> navigate · <kbd>↵</kbd> open · <kbd>esc</kbd> close</p>
       </div>
     </div>
   );

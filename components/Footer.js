@@ -147,7 +147,8 @@ export default function Footer() {
           ))}
 
           <div className="footer-contact">
-            <h4>Newsletter</h4>
+            <p className="fc-news-eyebrow">The Private List</p>
+            <h4 className="fc-news-heading">Enter the World of AUREVÉ</h4>
             <p className="footer-news-note">A letter from the atelier — exclusive collection announcements, private previews and selected notes.</p>
             <NewsletterForm compact />
             <h4 className="fc-social-head">Social</h4>
@@ -176,7 +177,12 @@ export default function Footer() {
         </div>
 
         <div className="footer-bottom">
-          <span>Copyright {new Date().getFullYear()} AUREVÉ WATCHES. All rights reserved.</span>
+          <span>© 2026 AUREVÉ® WATCHES. All rights reserved.</span>
+          <span className="fc-signature">
+            <span className="fc-signature-label">Designed &amp; Engineered by Md. Ibsam</span>
+            <img className="fc-signature-img" src="/images/md-ibsam-signature.png"
+              alt="Md. Ibsam signature" width="477" height="201" loading="lazy" decoding="async" />
+          </span>
           <span className="footer-legal">
             <Link href="/privacy-policy">Privacy</Link>
             <i aria-hidden="true" />

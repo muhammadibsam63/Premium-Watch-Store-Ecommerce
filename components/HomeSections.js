@@ -307,18 +307,29 @@ export function SignatureEmerald({ products, ratings = {} }) {
   );
 }
 
-/* ── Automatic showcase: asymmetric editorial grid (V6 — the old
-      horizontal rail is gone). Sticky movement-led intro column beside
-      large two-column cards on desktop; stacked intro + grid below. ── */
+/* ── Automatic showcase: editorial 1 large + 2 supporting ──────────
+   Root cause of the old dead space: a sticky intro column (~360px)
+   sat beside a 3-col × 2-row grid (~1,110px at 1440px), leaving
+   ~750px of empty sand under the intro, and any count under six
+   left blank cells in row two. Fix: the intro becomes a full-width
+   header row and exactly three genuine automatics render — one
+   large lead, two supporting. Column ratio (1.28fr/1fr/1fr) and
+   media ratios (lead 1.18/1, supporting 4/4.35) are chosen so all
+   three media frames land at the same height (474px vs 475px at a
+   1480px container), so no card leaves a void beneath it. The full
+   automatic catalogue stays one tap away via All Automatic. ── */
 export function AutomaticShowcase({ products, ratings = {} }) {
   if (!products?.length) return null;
+  const items = products.slice(0, 3);
   return (
-    <section className="section automatic-section showcase showcase-automatic">
-      <div className="container-wide automatic-layout">
-        <Reveal variant="left" className="automatic-intro-wrap">
-          <div className="automatic-intro">
+    <section className="section automatic-section showcase showcase-automatic" id="automatic">
+      <div className="container-wide">
+        <div className="automatic-head">
+          <Reveal variant="left">
             <span className="eyebrow">Automatic Movements</span>
-            <h2>Wound by<br /><em>Your Wrist</em></h2>
+            <h2>Wound by <em>Your Wrist</em></h2>
+          </Reveal>
+          <Reveal variant="right" className="automatic-head-side">
             <p className="section-lead">
               Self-winding calibres, regulated and inspected before casing —
               no battery, no compromise. Each reference below is a genuine
@@ -329,12 +340,12 @@ export function AutomaticShowcase({ products, ratings = {} }) {
                 <span>All Automatic</span> <ArrowRight size={15} />
               </Link>
             </Magnetic>
-            <span className="automatic-rule" aria-hidden="true"><i /></span>
-          </div>
-        </Reveal>
-        <Stagger className="showcase-grid showcase-grid-automatic" stagger={0.09}>
-          {products.slice(0, 6).map((p) => (
-            <div key={p.slug} className="showcase-cell">
+          </Reveal>
+        </div>
+        <Stagger className={`automatic-editorial automatic-count-${items.length}`} stagger={0.09}>
+          {items.map((p, i) => (
+            <div key={p.slug} className={`showcase-cell automatic-cell ${i === 0 ? 'automatic-cell-lead' : ''}`}>
+              <span className="automatic-index" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
               <ProductCard product={p} rating={ratings[p.slug]} />
             </div>
           ))}
@@ -413,23 +424,29 @@ const SIGNATURE_COLLECTIONS = [
 
 export function SignatureCollections({ collections = [] }) {
   const bySlug = Object.fromEntries(collections.map((c) => [c.slug, c]));
+  /* Real collections only: a composition renders only when its
+     collection record exists in the catalogue. Editorial photography
+     and copy remain the house fallback for a record without them. */
+  const present = SIGNATURE_COLLECTIONS.filter((def) => bySlug[def.slug]);
+  if (!present.length) return null;
+  const names = present.map((def) => def.name).join(', ');
   return (
     <section className="section sig-collections" id="collections">
       <div className="container-wide">
-        <SectionHead eyebrow="Chapter 02 — Collections" title="Five Compositions" lead="Emerald Royal, Skeleton Royale, Chronograph Atelier, Sovereign and Nocturne — five real collections from the house catalogue." href="/collections" cta="All Collections" />
-        <div className="sig-grid">
-          {SIGNATURE_COLLECTIONS.map((def, i) => {
+        <SectionHead eyebrow="Chapter 02 — Collections" title={present.length === 5 ? 'Five Compositions' : present.length === 1 ? 'One Composition' : `${present.length} Compositions`} lead={`${names} — real collections from the house catalogue, numbered as composed.`} href="/collections" cta="All Collections" />
+        <div className={`sig-grid sig-count-${present.length}`}>
+          {present.map((def, i) => {
             const rec = bySlug[def.slug];
-            const href = rec ? `/collections/${def.slug}` : '/collections';
+            const displayName = def.slug === 'limited-editions' ? def.name : (rec.name || def.name);
             return (
               <Reveal key={def.slug} delay={i * 0.08} variant={i === 0 ? 'mask' : 'up'} className={`sig-cell sig-cell-${i}`}>
-                <Link href={href} className="sig-card" aria-label={`Discover the ${def.name}`}>
-                  <img src={rec?.image || def.image} alt={`${def.name} — ${def.tagline}`} loading="lazy" />
-                  <span className="sig-index">{String(i + 1).padStart(2, '0')}</span>
+                <Link href={`/collections/${def.slug}`} className="sig-card" aria-label={`Discover the ${displayName}`}>
+                  <img src={rec.image || def.image} alt={`${displayName} — ${def.tagline}`} loading="lazy" />
+                  <span className="sig-index">{String(i + 1).padStart(2, '0')} / {displayName.toUpperCase()}</span>
                   <span className="sig-body">
-                    <span className="eyebrow">{rec?.tagline || def.tagline}</span>
-                    <h3>{def.slug === 'limited-editions' ? def.name : (rec?.name || def.name)}</h3>
-                    <p className="sig-desc">{rec?.description || def.desc}</p>
+                    <span className="eyebrow">{rec.tagline || def.tagline}</span>
+                    <h3>{displayName}</h3>
+                    <p className="sig-desc">{rec.description || def.desc}</p>
                     <span className="cc-cta">Discover <ArrowRight size={15} /></span>
                   </span>
                 </Link>
@@ -444,7 +461,7 @@ export function SignatureCollections({ collections = [] }) {
 
 /* ── Featured Collections — editorial index rows for the remaining
       database collections (heritage, minimalist, limited, …). ── */
-export function FeaturedCollections({ collections = [] }) {
+export function FeaturedCollections({ collections = [], startIndex = 6 }) {
   const signature = new Set(SIGNATURE_COLLECTIONS.map((c) => c.slug));
   const rest = collections.filter((c) => !signature.has(c.slug));
   if (!rest.length) return null;
@@ -457,7 +474,7 @@ export function FeaturedCollections({ collections = [] }) {
             <Reveal key={c.slug} delay={i * 0.07}>
               <li>
                 <Link href={`/collections/${c.slug}`} className="fc-row">
-                  <span className="fc-idx">{String(i + 1).padStart(2, '0')}</span>
+                  <span className="fc-idx">{String(i + startIndex).padStart(2, '0')} /</span>
                   {c.image && <img src={c.image} alt="" loading="lazy" />}
                   <span className="fc-body">
                     <strong>{c.name}</strong>

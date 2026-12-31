@@ -134,8 +134,8 @@ export function MotionProvider({ children }) {
           ensureGsap();
           try {
             veilTween = gsap.fromTo(veil,
-              { opacity: 0.55, scaleY: 1 },
-              { opacity: 0, scaleY: 0.02, transformOrigin: 'top center', duration: 0.55, ease: 'power3.out', clearProps: 'opacity,transform' });
+              { opacity: 0.42, scaleY: 1 },
+              { opacity: 0, scaleY: 0.02, transformOrigin: 'top center', duration: 0.42, ease: 'power3.out', clearProps: 'opacity,transform' });
           } catch { /* noop */ }
         }
       }

@@ -1,0 +1,14 @@
+import { chromium } from 'playwright-core';
+import path from 'path'; import os from 'os';
+const exe = path.join(os.homedir(), '.cache/ms-playwright/chromium_headless_shell-1259/chrome-headless-shell-linux64/chrome-headless-shell');
+const b = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
+const ctx = await b.newContext({ viewport: { width: 1440, height: 1000 } });
+const page = await ctx.newPage();
+await page.goto('http://localhost:3100/', { waitUntil: 'domcontentloaded' });
+await page.waitForTimeout(3500);
+await page.evaluate(async () => { const el=document.querySelector('#automatic'); for(let y=0;y<el.offsetTop;y+=500){scrollTo(0,y);await new Promise(r=>setTimeout(r,250));} el.scrollIntoView(); });
+await page.waitForTimeout(2500);
+console.log(await page.evaluate(() => [...document.querySelectorAll('.automatic-editorial .pc-media img')].map(i=>({src:i.getAttribute('src'),complete:i.complete,nw:i.naturalWidth,op:getComputedStyle(i).opacity,cls:i.className}))));
+console.log('legal', await page.evaluate(() => document.querySelector('.footer-legal')?.innerText));
+await page.screenshot({ path: path.join(os.homedir(),'workspace/aureve-screenshots-v10/automatic-1440.png') });
+await b.close();

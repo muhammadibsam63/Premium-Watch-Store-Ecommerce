@@ -25,25 +25,28 @@ const DURATION = 7000;
    full-watch frames from lib/heroSlides (contain, never cropped). */
 const SCENES = [
   {
-    kicker: '01 — The Emerald Collection', name: 'EMERALD ROYAL',
+    kicker: 'THE EMERALD COLLECTION', name: 'EMERALD ROYAL',
+    campaign: 'Time Composed in Emerald',
     lines: ['TIME IS YOUR', 'SIGNATURE.'],
-    copy: 'Deep emerald dials, champagne gold and cases finished by hand — the definitive AUREVÉ expression, composed to be kept.',
-    cta: ['EXPLORE THE COLLECTION', '/collections/emerald-royal'],
+    copy: 'Emerald Royal — champagne gold over deep forest green. Deep emerald dials and cases finished by hand, composed to be kept.',
+    cta: ['EXPLORE COLLECTION', '/collections/emerald-royal'],
     cta2: ['DISCOVER OUR CRAFT', '/craftsmanship'],
   },
   {
-    kicker: '02 — Skeleton Royale', name: 'SKELETON ROYALE',
+    kicker: 'SKELETON ROYALE', name: 'SKELETON ROYALE',
+    campaign: 'Skeleton Royale',
     lines: ['MECHANICS,', 'REFINED.'],
     copy: 'Skeletonised movements in numbered small runs — every gear, bridge and jewel left honestly in view.',
     cta: ['EXPLORE LIMITED EDITIONS', '/collections/limited-editions'],
     cta2: ['INSIDE THE ATELIER', '/craftsmanship'],
   },
   {
-    kicker: '03 — Build Your Watch', name: 'BUILD YOUR WATCH',
+    kicker: 'BUILD YOUR WATCH', name: 'BUILD YOUR WATCH',
+    campaign: 'Build Your Watch',
     lines: ['CRAFTED FOR', 'YOUR TIME.'],
     copy: 'Model, case, dial, strap and movement — composed by you in eleven steps, then built to order by our atelier.',
     cta: ['START BUILDING', '/build-your-watch'],
-    cta2: ['EXPLORE THE COLLECTION', '/shop'],
+    cta2: ['EXPLORE COLLECTION', '/shop'],
   },
 ];
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -130,6 +133,8 @@ export default function Hero({ slides }) {
     if (e.key === 'ArrowLeft') { e.preventDefault(); go(idx - 1); }
   };
 
+  const counter = `${String(idx + 1).padStart(2, '0')}/${String(list.length).padStart(2, '0')}`;
+
   return (
     <section
       className={`ux-hero scene-${idx + 1}`}
@@ -144,19 +149,26 @@ export default function Hero({ slides }) {
       aria-label="AUREVÉ — Time Is Your Signature"
     >
       <span className="ux-hero-aura" aria-hidden="true" />
+      <span className="ux-hero-spotlight" aria-hidden="true" />
       <span className="ux-hero-grain" aria-hidden="true" />
+      <span className="ux-hero-vignette" aria-hidden="true" />
       <span className="ux-hero-ring" aria-hidden="true" />
       <span className="ux-hero-orbit orbit-a" aria-hidden="true" />
       <span className="ux-hero-orbit orbit-b" aria-hidden="true" />
-      <span className="ux-hero-tech tech-tl" aria-hidden="true">AUREVÉ® ATELIER — {String(idx + 1).padStart(2, '0')} / {String(list.length).padStart(2, '0')}</span>
-      <span className="ux-hero-tech tech-br" aria-hidden="true">{slide.name} · HAND FINISHED</span>
       <span className="ux-hero-cross cross-a" aria-hidden="true" />
       <span className="ux-hero-cross cross-b" aria-hidden="true" />
       <span className="ux-hero-ghost" aria-hidden="true">{String(idx + 1).padStart(2, '0')}</span>
       <span className="ux-hero-rail" aria-hidden="true">AUREVÉ® — EMERALD ROYAL ATELIER</span>
+
+      {/* Grid areas give the mobile order label → headline → copy →
+          watch → CTA without duplicating any interactive element:
+          desktop "copy stage / actions stage", mobile stacked. */}
       <div className="container-wide ux-hero-inner">
         <div className="ux-hero-copy" aria-live="polite">
-          <span className="eyebrow ux-hero-fade">{slide.kicker}</span>
+          <div className="ux-hero-eyebrow-row ux-hero-fade">
+            <span className="eyebrow ux-hero-atelier">AUREVÉ® ATELIER — {counter}</span>
+            <span className="ux-hero-collection">{slide.kicker}</span>
+          </div>
           <h1 className="ux-hero-title">
             {slide.lines.map((l, i) => (
               <span className="ux-hero-line" key={`${idx}-${l}`}>
@@ -165,68 +177,90 @@ export default function Hero({ slides }) {
             ))}
           </h1>
           <p className="ux-hero-lead ux-hero-fade">{slide.copy}</p>
-          <div className="ux-hero-ctas ux-hero-fade">
-            <Magnetic><Link className="btn btn-gold btn-lg" href={slide.cta[1]}>{slide.cta[0]} <ArrowRight size={16} /></Link></Magnetic>
-            <Magnetic><Link className="btn btn-light btn-lg" href={slide.cta2[1]}>{slide.cta2[0]}</Link></Magnetic>
-          </div>
-          <div className="ux-hero-trust ux-hero-fade">
-            <span><ShieldCheck size={15} /> 2-Year Warranty</span>
-            <span><Truck size={15} /> Insured Delivery</span>
-            <span><RotateCcw size={15} /> 14-Day Returns</span>
-          </div>
         </div>
 
-        {/* Contain stage: the whole watch — case, dial, strap — always inside
-            the frame, never cropped, never stretched. */}
-        <div className="ux-hero-stage" aria-hidden="false">
+        {/* Contain stage: the whole watch — case, dial, strap — always
+            inside the frame, never cropped, never stretched. The photo
+            edges are feather-masked into the forest ground (no card),
+            inside blueprint rings, measurement ticks and micro labels. */}
+        <div className="ux-hero-stage">
           <span className="ux-hero-arch" aria-hidden="true" />
+          <span className="ux-hero-frame" aria-hidden="true" />
+          <span className="ux-hero-blueprint bp-a" aria-hidden="true" />
+          <span className="ux-hero-blueprint bp-b" aria-hidden="true" />
+          <span className="ux-hero-blueprint bp-ticks" aria-hidden="true" />
           <span className="ux-hero-halo" aria-hidden="true" />
-          <div className="ux-hero-watch ux-hero-parallax">
-            {list.map((s, i) => (
-              <img
-                key={`${i}-${s.image}`}
-                src={s.image}
-                alt={i === idx ? s.alt : ''}
-                aria-hidden={i !== idx}
-                className={i === idx ? 'active' : ''}
-                loading={i === 0 ? 'eager' : 'lazy'}
-                fetchPriority={i === 0 ? 'high' : undefined}
-              />
-            ))}
+          <span className="ux-hero-micro micro-left" aria-hidden="true">HAND FINISHED</span>
+          <span className="ux-hero-micro micro-right" aria-hidden="true">AUTOMATIC MOVEMENT</span>
+          <span className="ux-hero-micro micro-est" aria-hidden="true">EST. IN EMERALD</span>
+          <div className="ux-hero-parallax">
+            <div className="ux-hero-float">
+              <div className="ux-hero-watch">
+                {list.map((s, i) => (
+                  <img
+                    key={`${i}-${s.image}`}
+                    src={s.image}
+                    alt={i === idx ? s.alt : ''}
+                    aria-hidden={i !== idx}
+                    className={i === idx ? 'active' : ''}
+                    loading={i === 0 ? 'eager' : 'lazy'}
+                    fetchPriority={i === 0 ? 'high' : undefined}
+                  />
+                ))}
+              </div>
+            </div>
           </div>
           <span className="ux-hero-stage-tag" aria-hidden="true">{slide.name}</span>
         </div>
+
+        <div className="ux-hero-actions ux-hero-fade">
+          <div className="ux-hero-ctas">
+            <Magnetic><Link className="btn btn-gold btn-lg ux-hero-cta-primary" href={slide.cta[1]}>{slide.cta[0]} <ArrowRight size={16} /></Link></Magnetic>
+            <Magnetic><Link className="btn btn-light btn-lg ux-hero-cta-secondary" href={slide.cta2[1]}>{slide.cta2[0]}</Link></Magnetic>
+          </div>
+        </div>
       </div>
 
+      {/* Bottom info bar: benefits (hairline-divided) · campaign slide
+          nav with animated progress (no dots) · counter + arrows. */}
       <div className="container-wide ux-hero-nav">
+        <div className="ux-hero-trust" aria-label="Service promise">
+          <span><ShieldCheck size={15} /> 2-Year Warranty</span>
+          <span><Truck size={15} /> Insured Delivery</span>
+          <span><RotateCcw size={15} /> 14-Day Returns</span>
+        </div>
         <div className="ux-hero-tabs" role="tablist" aria-label="Hero slides">
-          {list.map((s, i) => (
-            <button
-              key={`${i}-${s.name}`}
-              role="tab"
-              aria-selected={i === idx}
-              aria-label={`Slide ${i + 1}: ${s.name}`}
-              className={i === idx ? 'active' : ''}
-              onClick={() => go(i)}
-            >
-              <span className="ux-hero-tab-num">{String(i + 1).padStart(2, '0')}</span>
-              <span className="ux-hero-tab-name">{s.name}</span>
-              <span className="ux-hero-tab-track" aria-hidden="true">
-                {i === idx && <i key={`${idx}-${paused}`} className={paused ? 'held' : 'run'} style={{ animationDuration: `${DURATION}ms` }} />}
-              </span>
-            </button>
-          ))}
+          {list.map((s, i) => {
+            const label = s.campaign || s.name;
+            return (
+              <button
+                key={`${i}-${s.name}`}
+                role="tab"
+                aria-selected={i === idx}
+                aria-label={`Slide ${i + 1}: ${label}`}
+                className={i === idx ? 'active' : ''}
+                onClick={() => go(i)}
+              >
+                <span className="ux-hero-tab-num">{String(i + 1).padStart(2, '0')}</span>
+                <span className="ux-hero-tab-name">{label}</span>
+                <span className="ux-hero-tab-track" aria-hidden="true">
+                  {i === idx && <i key={`${idx}-${paused}`} className={paused ? 'held' : 'run'} style={{ animationDuration: `${DURATION}ms` }} />}
+                </span>
+              </button>
+            );
+          })}
         </div>
         <div className="ux-hero-arrows">
           <button className="ux-hero-arrow" onClick={() => go(idx - 1)} aria-label="Previous slide"><ArrowLeft size={17} /></button>
-          <span className="ux-hero-count">{String(idx + 1).padStart(2, '0')} / {String(list.length).padStart(2, '0')}</span>
+          <span className="ux-hero-count">{counter}</span>
           <button className="ux-hero-arrow" onClick={() => go(idx + 1)} aria-label="Next slide"><ArrowRight size={17} /></button>
         </div>
       </div>
 
-      <a className="ux-hero-scroll" href="#collections" aria-label="Scroll to collections">
-        <span>Scroll</span>
-        <ChevronDown size={16} />
+      <a className="ux-hero-scroll" href="#collections" aria-label="Scroll to discover the collections">
+        <span>Scroll to Discover</span>
+        <i aria-hidden="true" />
+        <ChevronDown size={15} />
       </a>
     </section>
   );

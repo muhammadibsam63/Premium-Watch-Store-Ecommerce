@@ -1,9 +1,9 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Heart, Eye, ShoppingBag, X, Star, ArrowRight, Scale } from 'lucide-react';
 import { fmtPKR, productPrice, discountPct } from '@/lib/utils';
-import { useStore } from './StoreProvider';
+import { useStore, api } from './StoreProvider';
 
 /* ── Compare tray state (shared by shop, product page and cards) ──────
    Persisted in localStorage as light snapshots; the shop resolves each
@@ -50,11 +50,41 @@ export function toggleCompare(product) {
 
 const titleCase = (s) => String(s || '').replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
+/* ── Wishlist state (shared by every card) ───────────────────────────
+   One cached GET /api/wishlist for the whole page (never one request
+   per card) seeds each heart's filled/unfilled state from the real
+   saved list; toggles broadcast so duplicate cards of the same piece
+   (grid + quick view + rails) stay in sync. Toast feedback itself is
+   StoreProvider.toggleWish ('Saved to wishlist' / 'Removed…'). */
+export const WISH_EVENT = 'aureve-wishlist-change';
+let wishSlugsPromise = null;
+function loadWishSlugs() {
+  if (!wishSlugsPromise) {
+    wishSlugsPromise = api('/api/wishlist')
+      .then((d) => new Set((d.products || []).map((p) => p.slug).filter(Boolean)))
+      .catch(() => new Set());
+  }
+  return wishSlugsPromise;
+}
+function publishWish(slug, wishlisted) {
+  if (wishSlugsPromise) {
+    wishSlugsPromise = wishSlugsPromise.then((set) => {
+      const next = new Set(set);
+      if (wishlisted) next.add(slug); else next.delete(slug);
+      return next;
+    });
+  }
+  try { window.dispatchEvent(new CustomEvent(WISH_EVENT, { detail: { slug, wishlisted } })); } catch {}
+}
+
 export default function ProductCard({ product, rating }) {
   const { addToCart, toggleWish, toast } = useStore();
   const [wished, setWished] = useState(false);
+  const [wishBusy, setWishBusy] = useState(false);
   const [quick, setQuick] = useState(false);
   const [busy, setBusy] = useState(false);
+  const quickTriggerRef = useRef(null);
+  const quickCloseRef = useRef(null);
   const [imgLoaded, setImgLoaded] = useState(false);
   const [inCompare, setInCompare] = useState(false);
   const price = productPrice(product);
@@ -73,15 +103,40 @@ export default function ProductCard({ product, rating }) {
     return () => { window.removeEventListener(COMPARE_EVENT, sync); window.removeEventListener('storage', sync); };
   }, [product.slug]);
 
-  /* Quick-view keyboard close */
+  /* Seed + sync the heart from the real saved wishlist */
+  useEffect(() => {
+    let live = true;
+    loadWishSlugs().then((set) => { if (live) setWished(set.has(product.slug)); });
+    const sync = (e) => { if (e.detail?.slug === product.slug) setWished(!!e.detail.wishlisted); };
+    window.addEventListener(WISH_EVENT, sync);
+    return () => { live = false; window.removeEventListener(WISH_EVENT, sync); };
+  }, [product.slug]);
+
+  /* Quick view: Escape close, scroll lock, focus in on open and back
+     to the trigger on close (backdrop click closes in the markup). */
   useEffect(() => {
     if (!quick) return;
     const onKey = (e) => e.key === 'Escape' && setQuick(false);
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    quickCloseRef.current?.focus();
+    const trigger = quickTriggerRef.current;
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prevOverflow;
+      trigger?.focus?.();
+    };
   }, [quick]);
 
-  const onWish = async (e) => { e?.preventDefault(); const v = await toggleWish(product.slug); if (v !== null) setWished(v); };
+  const onWish = async (e) => {
+    e?.preventDefault();
+    if (wishBusy) return;
+    setWishBusy(true);
+    const v = await toggleWish(product.slug);
+    if (v !== null) { setWished(v); publishWish(product.slug, v); }
+    setWishBusy(false);
+  };
   const onAdd = async () => { setBusy(true); await addToCart({ slug: product.slug }); setBusy(false); };
   const onCompare = () => {
     const r = toggleCompare(product);
@@ -117,7 +172,8 @@ export default function ProductCard({ product, rating }) {
           </Link>
           <span className="pc-shine" aria-hidden="true" />
           <div className="pc-badges">{badges}</div>
-          <button className={`pc-wish ${wished ? 'active' : ''}`} onClick={onWish}
+          <button className={`pc-wish ${wished ? 'active' : ''}`} onClick={onWish} disabled={wishBusy}
+            title={wished ? 'Saved to wishlist' : 'Save to wishlist'}
             aria-label={`${wished ? 'Remove' : 'Save'} ${product.name} ${wished ? 'from' : 'to'} wishlist`} aria-pressed={wished}>
             <Heart size={17} fill={wished ? 'currentColor' : 'none'} />
           </button>
@@ -126,7 +182,8 @@ export default function ProductCard({ product, rating }) {
             <Scale size={16} />
           </button>
           <div className="pc-quick">
-            <button className="btn pc-quick-view" onClick={() => setQuick(true)}><Eye size={15} /> Quick View</button>
+            <button ref={quickTriggerRef} className="btn pc-quick-view" onClick={() => setQuick(true)}
+              aria-haspopup="dialog"><Eye size={15} /> Quick View</button>
             <button className={`btn pc-quick-compare ${inCompare ? 'active' : ''}`} onClick={onCompare} aria-pressed={inCompare}
               aria-label={`${inCompare ? 'Remove' : 'Add'} ${product.name} ${inCompare ? 'from' : 'to'} comparison`}>
               <Scale size={15} /> Compare
@@ -155,8 +212,8 @@ export default function ProductCard({ product, rating }) {
               <span className="price">{fmtPKR(price)}</span>
               {pct > 0 && <span className="price-old">{fmtPKR(product.price)}</span>}
             </span>
-            <span className={`stock-dot ${out ? 'out' : product.stock <= 3 ? 'low' : ''}`}>
-              {out ? 'Out of stock' : product.stock <= 3 ? `Only ${product.stock} left` : 'In stock'}
+            <span className={`stock-dot ${out ? 'out' : product.stock <= (product.lowStockThreshold || 3) ? 'low' : ''}`}>
+              {out ? 'Out of stock' : product.stock <= (product.lowStockThreshold || 3) ? `Only ${product.stock} left` : 'In stock'}
             </span>
           </div>
           <Link href={`/product/${product.slug}`} className="pc-details-link" aria-label={`View details of ${product.name}`}>
@@ -168,7 +225,7 @@ export default function ProductCard({ product, rating }) {
       {quick && (
         <div className="modal-back" role="dialog" aria-modal="true" aria-label={`Quick view ${product.name}`} onClick={() => setQuick(false)}>
           <div className="modal pc-modal" onClick={(e) => e.stopPropagation()}>
-            <button className="icon-btn pc-modal-close" onClick={() => setQuick(false)} aria-label="Close quick view"><X /></button>
+            <button ref={quickCloseRef} className="icon-btn pc-modal-close" onClick={() => setQuick(false)} aria-label="Close quick view"><X /></button>
             <div className="pc-modal-grid">
               <div className="pc-modal-media">
                 {primary?.url && <img src={primary.url} alt={primary.alt || product.name} />}
@@ -192,7 +249,10 @@ export default function ProductCard({ product, rating }) {
                   {(product.strapMaterial || product.strapColor) && (
                     <li><span>Strap</span><strong>{[product.strapColor, product.strapMaterial].filter(Boolean).join(' ')}</strong></li>
                   )}
-                  <li><span>Availability</span><strong>{out ? 'Out of stock' : product.stock <= 3 ? `Only ${product.stock} remaining` : 'In stock'}</strong></li>
+                  {product.glass && <li><span>Glass</span><strong>{product.glass}</strong></li>}
+                  {product.waterResistance && <li><span>Water Resistance</span><strong>{product.waterResistance}</strong></li>}
+                  {product.warranty && <li><span>Warranty</span><strong>{product.warranty}</strong></li>}
+                  <li><span>Availability</span><strong>{out ? 'Out of stock' : product.stock <= (product.lowStockThreshold || 3) ? `Only ${product.stock} remaining` : `In stock (${product.stock} available)`}</strong></li>
                 </ul>
                 <p className="pc-modal-price">
                   <span className="price">{fmtPKR(price)}</span>
@@ -202,7 +262,7 @@ export default function ProductCard({ product, rating }) {
                   <button className="btn btn-gold" onClick={onAdd} disabled={busy || out}>
                     <ShoppingBag size={16} /> {out ? 'Sold Out' : busy ? 'Adding…' : 'Add to Bag'}
                   </button>
-                  <button className="btn btn-ghost" onClick={onWish} aria-pressed={wished}>
+                  <button className={`btn btn-ghost pc-modal-wish ${wished ? 'active' : ''}`} onClick={onWish} disabled={wishBusy} aria-pressed={wished}>
                     <Heart size={15} fill={wished ? 'currentColor' : 'none'} /> {wished ? 'Saved' : 'Wishlist'}
                   </button>
                   <button className="btn btn-ghost" onClick={onCompare} aria-pressed={inCompare}>
