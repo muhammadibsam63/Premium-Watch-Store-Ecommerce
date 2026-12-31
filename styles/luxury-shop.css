@@ -1079,3 +1079,21 @@ article.lx-article.lx-prose>p:first-of-type::first-letter{font-family:inherit;fo
 @media(min-width:1101px){
   .lx-product-grid:not(.list) .lx-cell-lead .pc-body{justify-content:flex-start;padding:2rem 2rem 1.15rem}
 }
+
+/* V10 (Muhammad): shop is a uniform watch-first catalogue — no wide
+   editorial text-panel cards. Every product: dominant watch photo,
+   collection, name, spec, price, stock, VIEW DETAILS. */
+.lx-product-grid:not(.list){grid-auto-flow:row;align-items:stretch}
+.lx-product-grid:not(.list) .lx-product-cell{display:flex;min-width:0}
+.lx-product-grid:not(.list) .product-card{width:100%}
+.lx-product-grid:not(.list) .pc-desc,
+.lx-product-grid:not(.list) .pc-extra{display:none!important}
+@media(min-width:1500px){
+  .lx-product-grid:not(.list){grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(min-width:1101px) and (max-width:1499px){
+  .lx-product-grid:not(.list){grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:1100px){
+  .lx-product-grid:not(.list){grid-template-columns:repeat(2,minmax(0,1fr))}
+}

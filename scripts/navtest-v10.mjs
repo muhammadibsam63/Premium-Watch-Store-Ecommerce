@@ -1,0 +1,14 @@
+import { chromium } from 'playwright-core';
+import path from 'path'; import os from 'os';
+const exe = path.join(os.homedir(), '.cache/ms-playwright/chromium_headless_shell-1259/chrome-headless-shell-linux64/chrome-headless-shell');
+const b = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
+const ctx = await b.newContext({ viewport: { width: 1440, height: 1000 } });
+const page = await ctx.newPage();
+const state = async (tag) => console.log(tag, await page.evaluate(() => ({ path: location.pathname, footer: !!document.querySelector('.footer'), header: !!document.querySelector('header .nav-wrap, header nav') })));
+await page.goto('http://localhost:3100/signup', { waitUntil: 'domcontentloaded' });
+await page.waitForTimeout(3000); await state('signup-direct');
+const hrefs = await page.evaluate(() => [...document.querySelectorAll('a')].map(a=>a.getAttribute('href')).filter(Boolean));
+console.log('links', [...new Set(hrefs)]);
+await page.click('a[href^="/login"]'); await page.waitForTimeout(2500); await state('login-client-nav');
+await page.click('a[href="/"]'); await page.waitForTimeout(3500); await state('home-client-nav');
+await b.close();

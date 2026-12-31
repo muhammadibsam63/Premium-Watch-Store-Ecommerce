@@ -1854,3 +1854,15 @@ body .product-card .pc-details-link:focus-visible .pc-details-arrow{transform:tr
   .announce-inner{height:auto;min-height:var(--announce-h);padding-top:.45rem;padding-bottom:.45rem}
   .announce-msg{font-size:.58rem;letter-spacing:.13em;line-height:1.5}
 }
+
+/* V10 (Muhammad): giant watermark + statement block removed — footer
+   ends cleanly at the compact legal row, fully inside the container. */
+.footer .footer-bottom{display:flex;justify-content:space-between;align-items:center;
+  gap:.6rem 1.5rem;flex-wrap:wrap;padding:1.2rem 0 1.6rem;min-width:0}
+.footer .footer-bottom>span{min-width:0}
+.footer .footer-legal{flex:none;margin-left:auto}
+.footer .footer-legal a{white-space:nowrap}
+@media(max-width:640px){
+  .footer .footer-bottom{flex-direction:column;align-items:flex-start;padding-bottom:2rem}
+  .footer .footer-legal{margin-left:0}
+}

@@ -9,6 +9,7 @@ import { headers } from 'next/headers';
 import StoreProvider from '@/components/StoreProvider';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import ChromeGate from '@/components/ChromeGate';
 import Preloader from '@/components/Preloader';
 import { MotionProvider, ScrollProgress } from '@/components/Motion';
 import { getSettings } from '@/lib/data';
@@ -139,9 +140,9 @@ export default async function RootLayout({ children }) {
         <StoreProvider>
           <MotionProvider>
             <Preloader />
-            {!bare && <ScrollProgress />}
-            {!bare && <Header announcement={settings.announcement} />}
-            {!bare && <VerifyBanner />}
+            <ChromeGate><ScrollProgress /></ChromeGate>
+            <ChromeGate><Header announcement={settings.announcement} /></ChromeGate>
+            <ChromeGate><VerifyBanner /></ChromeGate>
             <main id="main-content" tabIndex={-1}>
               {maintenance ? (
                 <section className="section center container-narrow">
@@ -152,7 +153,7 @@ export default async function RootLayout({ children }) {
                 </section>
               ) : children}
             </main>
-            {!bare && <Footer />}
+            <ChromeGate><Footer /></ChromeGate>
           </MotionProvider>
         </StoreProvider>
         <script dangerouslySetInnerHTML={{ __html: `if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))}` }} />

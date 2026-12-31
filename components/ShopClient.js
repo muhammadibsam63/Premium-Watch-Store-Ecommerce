@@ -10,7 +10,7 @@ import ProductCard, { readCompare, writeCompare, COMPARE_EVENT, COMPARE_MAX } fr
 import { fmtPKR, productPrice } from '@/lib/utils';
 import { useStore } from './StoreProvider';
 
-const PAGE = 12; // load-more batch — catalogue scales past 70 pieces
+const PAGE = 24; // load-more batch — all 81 pieces reachable in 4 taps
 
 /* Dial/strap colour words → honest swatch dots (visual aid only) */
 const SWATCHES = [
@@ -415,8 +415,8 @@ export default function ShopClient({ products, categories, collections, ratings 
 
           {pageItems.length ? (
             <div ref={gridRef} className={`lx-product-grid ${view === 'list' ? 'list' : ''}`}>
-              {pageItems.map((p, i) => (
-                <div key={p.slug} className={`lx-product-cell ${view === 'grid' && (i % 8 === 0 || i % 8 === 5) ? 'lx-cell-lead' : ''} ${view === 'grid' && i % 8 === 5 ? 'lx-cell-lead-rev' : ''}`}>
+              {pageItems.map((p) => (
+                <div key={p.slug} className="lx-product-cell">
                   <ProductCard product={p} rating={ratings[p.slug]} />
                 </div>
               ))}
