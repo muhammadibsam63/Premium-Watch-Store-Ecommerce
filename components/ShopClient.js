@@ -38,7 +38,9 @@ function Group({ title, children, selected = 0, open = false, onToggle }) {
           <ChevronDown size={16} aria-hidden="true" />
         </button>
       </h3>
-      {isOpen && <div className="lx-filter-body">{children}</div>}
+      <div className="lx-filter-collapse" aria-hidden={!isOpen}>
+        <div className="lx-filter-body">{children}</div>
+      </div>
     </div>
   );
 }
@@ -299,7 +301,7 @@ export default function ShopClient({ products, categories, collections, ratings 
     onToggle: () => setOpenGroups((g) => ({ ...g, [title]: !openGroups[title] })),
   });
   const Opt = ({ label, checked, onChange, count, swatch }) => (
-    <label className="lx-filter-opt">
+    <label className={`lx-filter-opt ${checked ? 'is-checked' : ''}`}>
       <input type="checkbox" checked={checked} onChange={onChange} />
       {swatch && <span className="swatch-dot" style={{ background: swatch }} aria-hidden="true" />}
       <span>{label}</span>
@@ -323,6 +325,20 @@ export default function ShopClient({ products, categories, collections, ratings 
     );
   };
 
+  const pricePresets = [
+    { key: 'under250', label: 'Under 250k', lo: priceFloor, hi: 250000 },
+    { key: '250-450', label: '250k – 450k', lo: 250000, hi: 450000 },
+    { key: '450plus', label: '450k+', lo: 450000, hi: priceCeil },
+  ].map((pr) => ({ ...pr, hi: Math.min(pr.hi, priceCeil), count: countBy((p) => { const v = productPrice(p); return v >= pr.lo && v <= Math.min(pr.hi, priceCeil); }) }))
+    .filter((pr) => pr.count > 0 && pr.hi > pr.lo);
+  const applyPreset = (pr) => {
+    const active = lo === pr.lo && hi === pr.hi;
+    setMinPrice(active || pr.lo <= priceFloor ? null : pr.lo);
+    setMaxPrice(active || pr.hi >= priceCeil ? null : pr.hi);
+    resetVisible();
+  };
+  const pct = (v) => (priceCeil > priceFloor ? ((v - priceFloor) / (priceCeil - priceFloor)) * 100 : 0);
+
   return (
     <div className="lx-scope">
       {showStrip && stripPresets.length > 1 && (
@@ -342,40 +358,75 @@ export default function ShopClient({ products, categories, collections, ratings 
       <div className={`lx-shop-layout ${railHidden ? 'rail-hidden' : ''}`}>
         <aside className={`lx-filters ${filtersOpen ? 'open' : ''}`} aria-label="Refine timepieces">
           <div className="lx-filters-head">
-            <h2>Refine</h2>
+            <div>
+              <span className="lx-filters-eyebrow">The Archive</span>
+              <h2>Refine the Collection</h2>
+              <p className="lx-filters-sub" aria-live="polite">
+                {activeCount > 0 ? `${activeCount} refinement${activeCount === 1 ? '' : 's'} active · ` : ''}{filtered.length} timepiece{filtered.length === 1 ? '' : 's'}
+              </p>
+            </div>
             <span style={{ display: 'inline-flex', gap: '.4rem', alignItems: 'center' }}>
-              {activeCount > 0 && <button className="lx-btn ghost sm" onClick={clearAll}><X size={14} /> Clear ({activeCount})</button>}
+              {activeCount > 0 && <button className="lx-filters-clear" onClick={clearAll}>Clear all</button>}
               <button className="icon-btn lx-filters-btn" onClick={() => setFiltersOpen(false)} aria-label="Close filters"><X /></button>
             </span>
           </div>
+          {chips.length > 0 && (
+            <div className="lx-active-chips lx-panel-chips" aria-label="Selected filters">
+              {chips.map((c) => (
+                <span key={c.key} className="lx-chip">{c.label}
+                  <button onClick={() => { c.clear(); resetVisible(); }} aria-label={`Remove filter ${c.label}`}><X size={13} /></button>
+                </span>
+              ))}
+            </div>
+          )}
           <div className="lx-filters-scroll">
           <Group title="Search" {...groupProps("Search")}>
             <div className="lx-searchbox">
               <Search size={17} aria-hidden="true" />
               <input className="lx-input" value={q} onChange={(e) => { setQ(e.target.value); resetVisible(); }}
-                placeholder="Name, movement, reference…" aria-label="Search within shop" />
+                placeholder="Name, movement, reference" aria-label="Search within shop" />
+              {q && (
+                <button type="button" className="lx-search-clear" aria-label="Clear search"
+                  onClick={() => { setQ(''); resetVisible(); }}><X size={15} /></button>
+              )}
             </div>
           </Group>
 
-          <Group title="Price Range" {...groupProps("Price Range")}>
-            <input type="range" className="lx-range lx-range-min" min={priceFloor} max={priceCeil} step="10000" value={lo}
-              style={{ '--fill': `${priceCeil > priceFloor ? ((lo - priceFloor) / (priceCeil - priceFloor)) * 100 : 0}%` }}
-              onChange={(e) => { const v = +e.target.value; setMinPrice(v <= priceFloor ? null : Math.min(v, hi)); resetVisible(); }}
-              aria-label="Minimum price" aria-valuetext={`From ${fmtPKR(lo)}`} />
-            <input type="range" className="lx-range" min={priceFloor} max={priceCeil} step="10000" value={hi}
-              style={{ '--fill': `${priceCeil > priceFloor ? ((hi - priceFloor) / (priceCeil - priceFloor)) * 100 : 100}%` }}
-              onChange={(e) => { const v = +e.target.value; setMaxPrice(v >= priceCeil ? null : Math.max(v, lo)); resetVisible(); }}
-              aria-label="Maximum price" aria-valuetext={`Up to ${fmtPKR(hi)}`} />
-            <div className="lx-price-inputs">
-              <input className="lx-input" type="number" inputMode="numeric" min={priceFloor} max={hi} step="10000"
-                value={lo} aria-label="Minimum price in PKR"
-                onChange={(e) => { const v = +e.target.value; setMinPrice(!v || v <= priceFloor ? null : Math.min(v, hi)); resetVisible(); }} />
-              <span>to</span>
-              <input className="lx-input" type="number" inputMode="numeric" min={lo} max={priceCeil} step="10000"
-                value={hi} aria-label="Maximum price in PKR"
-                onChange={(e) => { const v = +e.target.value; setMaxPrice(!v || v >= priceCeil ? null : Math.max(v, lo)); resetVisible(); }} />
+          <Group title="Price Range" {...groupProps("Price Range")} selected={(lo > priceFloor || hi < priceCeil) ? 1 : 0}>
+            <div className="lx-dual-range" style={{ '--lo': `${pct(lo)}%`, '--hi': `${pct(hi)}%` }}>
+              <div className="lx-dual-track" aria-hidden="true"><span className="lx-dual-fill" /></div>
+              <input type="range" className="lx-dual-input" min={priceFloor} max={priceCeil} step="10000" value={lo}
+                onChange={(e) => { const v = +e.target.value; setMinPrice(v <= priceFloor ? null : Math.min(v, hi)); resetVisible(); }}
+                aria-label="Minimum price" aria-valuetext={`From ${fmtPKR(lo)}`} />
+              <input type="range" className="lx-dual-input lx-dual-input-hi" min={priceFloor} max={priceCeil} step="10000" value={hi}
+                onChange={(e) => { const v = +e.target.value; setMaxPrice(v >= priceCeil ? null : Math.max(v, lo)); resetVisible(); }}
+                aria-label="Maximum price" aria-valuetext={`Up to ${fmtPKR(hi)}`} />
             </div>
-            <div className="lx-range-meta"><span>{fmtPKR(priceFloor)}</span><span>{fmtPKR(lo)} – <b>{fmtPKR(hi)}</b></span></div>
+            <div className="lx-price-inputs">
+              <label className="lx-price-field"><span>PKR</span>
+                <input className="lx-input" type="text" inputMode="numeric" value={lo.toLocaleString('en-US')}
+                  aria-label="Minimum price in PKR"
+                  onChange={(e) => { const v = parseInt(e.target.value.replace(/[^0-9]/g, ''), 10); setMinPrice(!v || v <= priceFloor ? null : Math.min(v, hi)); resetVisible(); }} />
+              </label>
+              <span className="lx-price-dash" aria-hidden="true">—</span>
+              <label className="lx-price-field"><span>PKR</span>
+                <input className="lx-input" type="text" inputMode="numeric" value={hi.toLocaleString('en-US')}
+                  aria-label="Maximum price in PKR"
+                  onChange={(e) => { const v = parseInt(e.target.value.replace(/[^0-9]/g, ''), 10); setMaxPrice(!v || v >= priceCeil ? null : Math.max(v, lo)); resetVisible(); }} />
+              </label>
+            </div>
+            <p className="lx-range-summary" aria-live="polite">{fmtPKR(lo)} <span>—</span> <b>{fmtPKR(hi)}</b></p>
+            {pricePresets.length > 0 && (
+              <div className="lx-price-presets" role="group" aria-label="Price presets">
+                {pricePresets.map((pr) => {
+                  const active = lo === pr.lo && hi === pr.hi;
+                  return (
+                    <button key={pr.key} type="button" className={active ? 'active' : ''} aria-pressed={active}
+                      onClick={() => applyPreset(pr)}>{pr.label}<span>{pr.count}</span></button>
+                  );
+                })}
+              </div>
+            )}
           </Group>
 
           {!locked.category && categories.length > 0 && (
@@ -423,7 +474,7 @@ export default function ShopClient({ products, categories, collections, ratings 
           {hasRatings && (
             <Group title="Owner Rating" {...groupProps("Owner Rating")} selected={minRating ? 1 : 0}>
               {[4, 3].map((n) => (
-                <label key={n} className="lx-filter-opt">
+                <label key={n} className={`lx-filter-opt ${minRating === n ? 'is-checked' : ''}`}>
                   <input type="checkbox" checked={minRating === n}
                     onChange={() => { setMinRating(minRating === n ? 0 : n); resetVisible(); }} />
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: '.35rem' }}>
@@ -437,7 +488,7 @@ export default function ShopClient({ products, categories, collections, ratings 
           )}
           <Group title="Availability" {...groupProps("Availability")} selected={(availability !== 'all' ? 1 : 0) + (onlyNew ? 1 : 0) + (onlyBest ? 1 : 0) + (onlyFeatured ? 1 : 0)}>
             {[['all', 'All pieces'], ['in', 'In stock'], ['low', 'Low stock'], ['out', 'Sold out']].map(([v, label]) => (
-              <label key={v} className="lx-filter-opt">
+              <label key={v} className={`lx-filter-opt is-radio ${availability === v ? 'is-checked' : ''}`}>
                 <input type="radio" name="lx-availability" checked={availability === v}
                   onChange={() => { setAvailability(v); resetVisible(); }} />
                 <span>{label}</span>
