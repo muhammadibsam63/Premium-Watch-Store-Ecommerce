@@ -114,7 +114,7 @@ export function LoginForm() {
         <input id="login-email" className="input" type="email" autoComplete="email" value={email}
           aria-invalid={!!fe.email || undefined} aria-describedby={fe.email ? 'login-email-error' : undefined}
           onChange={(e) => { setEmail(e.target.value); if (fe.email) setFe((s) => ({ ...s, email: '' })); }}
-          placeholder="you@example.com" />
+          placeholder="Enter your email address" />
         {fe.email ? <p className="field-error" id="login-email-error" role="alert">{fe.email}</p> : null}
       </div>
       <div className="field">
@@ -189,17 +189,17 @@ export function SignupForm() {
   return (
     <form onSubmit={submit} noValidate>
       <FormError msg={err} />
-      <Field label="Full name" error={fe.name}><input id="signup-name" className="input" autoComplete="name" value={v.name} aria-invalid={!!fe.name || undefined} onChange={(e) => set('name')(e.target.value)} placeholder="Your full name" /></Field>
+      <Field label="Full name" error={fe.name}><input id="signup-name" className="input" autoComplete="name" value={v.name} aria-invalid={!!fe.name || undefined} onChange={(e) => set('name')(e.target.value)} placeholder="Enter your full name" /></Field>
       <div className="field">
         <label className="label" htmlFor="signup-email">Email address</label>
         <input id="signup-email" className="input" type="email" autoComplete="email" aria-invalid={!!fe.email || undefined}
           aria-describedby={fe.email ? 'signup-email-error' : undefined}
           value={v.email}
           onChange={(e) => { set('email')(e.target.value); if (fe.email) setFe((s) => ({ ...s, email: '' })); }}
-          placeholder="you@example.com" />
+          placeholder="Enter your email address" />
         {fe.email ? <p className="field-error" id="signup-email-error" role="alert">{fe.email}</p> : null}
       </div>
-      <Field label="Phone (optional)" error={fe.phone}><input id="signup-phone" className="input" type="tel" inputMode="tel" autoComplete="tel" value={v.phone} aria-invalid={!!fe.phone || undefined} onChange={(e) => set('phone')(e.target.value)} placeholder="+92 3XX XXXXXXX" /></Field>
+      <Field label="Phone (optional)" error={fe.phone}><input id="signup-phone" className="input" type="tel" inputMode="tel" autoComplete="tel" value={v.phone} aria-invalid={!!fe.phone || undefined} onChange={(e) => set('phone')(e.target.value)} placeholder="03XX XXXXXXX" /></Field>
       <Field label="Password" error={fe.password}>
         <PasswordInput id="signup-password" value={v.password} onChange={set('password')} autoComplete="new-password" invalid={!!fe.password} />
         <StrengthMeter pw={v.password} />
@@ -257,7 +257,7 @@ export function ForgotForm() {
         <label className="label" htmlFor="forgot-email">Email address</label>
         <input id="forgot-email" className="input" type="email" autoComplete="email" value={email}
           aria-invalid={!!fe || undefined} aria-describedby={fe ? 'forgot-email-error' : undefined}
-          onChange={(e) => { setEmail(e.target.value); if (fe) setFe(''); }} placeholder="you@example.com" />
+          onChange={(e) => { setEmail(e.target.value); if (fe) setFe(''); }} placeholder="Enter your email address" />
         {fe ? <p className="field-error" id="forgot-email-error" role="alert">{fe}</p> : null}
       </div>
       <Submit busy={busy} busyLabel="Sending…">Send Reset Link</Submit>
@@ -424,7 +424,7 @@ export function VerifyForm() {
       {!me ? (
         <Field label="Email address">
           <input className="input" type="email" autoComplete="email" value={email}
-            onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
+            onChange={(e) => setEmail(e.target.value)} placeholder="Enter your email address" />
         </Field>
       ) : null}
       <div className="flex gap" style={{ flexWrap: 'wrap' }}>
@@ -444,7 +444,7 @@ export function VerifyForm() {
       {!me && me !== undefined ? (
         <Field label="Email address">
           <input className="input" type="email" autoComplete="email" value={email}
-            onChange={(e) => { setEmail(e.target.value); setErr(''); }} placeholder="you@example.com" />
+            onChange={(e) => { setEmail(e.target.value); setErr(''); }} placeholder="Enter your email address" />
         </Field>
       ) : null}
       <FormError msg={err} />

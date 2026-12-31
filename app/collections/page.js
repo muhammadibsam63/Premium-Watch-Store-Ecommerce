@@ -3,6 +3,7 @@ import { Reveal } from '@/components/Motion';
 import { getCollections, getProducts } from '@/lib/data';
 import { ArrowRight } from 'lucide-react';
 import { fmtPKR, productPrice } from '@/lib/utils';
+import { curatedCollectionImage } from '@/lib/collectionImages';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Collections', description: 'Explore AUREVÉ collections: Emerald Royal, Heritage, Chronograph Atelier, Minimalist and Limited Editions.' };
@@ -38,7 +39,7 @@ export default async function CollectionsPage() {
                 return (
                   <Reveal key={c.slug} delay={i * 0.07}>
                     <Link href={`/collections/${c.slug}`} className="collection-card">
-                      {c.image && <img src={c.image} alt={c.name} loading="lazy" />}
+                      {curatedCollectionImage(c.slug, c.image) && <img src={curatedCollectionImage(c.slug, c.image)} alt={c.name} loading="lazy" />}
                       <span className="lx-card-index" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
                       <div className="cc-body">
                         <span className="lx-eyebrow on-dark">{c.tagline || 'AUREVÉ Collection'}</span>

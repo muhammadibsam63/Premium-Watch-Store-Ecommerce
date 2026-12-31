@@ -9,6 +9,7 @@ import ProductCard, { readCompare, writeCompare, toggleCompare, compareSnapshot,
 import { fmtPKR, productPrice } from '@/lib/utils';
 import { Reveal, Magnetic, Stagger } from './Motion';
 import { api, useStore } from './StoreProvider';
+import { curatedCollectionImage } from '@/lib/collectionImages';
 
 export function SectionHead({ eyebrow, title, lead, href, cta = 'View All', dark = false, align = 'split', index }) {
   return (
@@ -402,7 +403,7 @@ const SIGNATURE_COLLECTIONS = [
   },
   {
     slug: 'limited-editions', name: 'Skeleton Royale', tagline: 'Mechanics, refined',
-    image: '/images/skeleton.jpg',
+    image: '/images/gilt-skeleton-chronograph-43.jpg',
     desc: 'Skeletonised movements in numbered small runs — when a reference closes, it does not return.',
   },
   {
@@ -412,7 +413,7 @@ const SIGNATURE_COLLECTIONS = [
   },
   {
     slug: 'nocturne', name: 'Nocturne Collection', tagline: 'Composed after dark',
-    image: '/images/blackLeather.jpg',
+    image: '/images/obsidian-skeleton-chronograph.jpg',
     desc: 'Nocturne black dials and quiet steel — references drawn for the hours after midnight.',
   },
   {
@@ -441,7 +442,7 @@ export function SignatureCollections({ collections = [] }) {
             return (
               <Reveal key={def.slug} delay={i * 0.08} variant={i === 0 ? 'mask' : 'up'} className={`sig-cell sig-cell-${i}`}>
                 <Link href={`/collections/${def.slug}`} className="sig-card" aria-label={`Discover the ${displayName}`}>
-                  <img src={rec.image || def.image} alt={`${displayName} — ${def.tagline}`} loading="lazy" />
+                  <img src={curatedCollectionImage(def.slug, rec.image || def.image)} alt={`${displayName} — ${def.tagline}`} loading="lazy" />
                   <span className="sig-index">{String(i + 1).padStart(2, '0')} / {displayName.toUpperCase()}</span>
                   <span className="sig-body">
                     <span className="eyebrow">{rec.tagline || def.tagline}</span>
@@ -475,7 +476,7 @@ export function FeaturedCollections({ collections = [], startIndex = 6 }) {
               <li>
                 <Link href={`/collections/${c.slug}`} className="fc-row">
                   <span className="fc-idx">{String(i + startIndex).padStart(2, '0')} /</span>
-                  {c.image && <img src={c.image} alt="" loading="lazy" />}
+                  {curatedCollectionImage(c.slug, c.image) && <img src={curatedCollectionImage(c.slug, c.image)} alt="" loading="lazy" />}
                   <span className="fc-body">
                     <strong>{c.name}</strong>
                     <span>{c.tagline || c.description}</span>

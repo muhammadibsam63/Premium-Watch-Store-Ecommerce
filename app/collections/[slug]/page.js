@@ -7,6 +7,7 @@ import { Collection } from '@/lib/models';
 import { fmtPKR, productPrice } from '@/lib/utils';
 import { Reveal } from '@/components/Motion';
 import { ArrowRight } from 'lucide-react';
+import { curatedCollectionImage } from '@/lib/collectionImages';
 
 export const dynamic = 'force-dynamic';
 export async function generateMetadata({ params }) {
@@ -30,7 +31,7 @@ export default async function CollectionPage({ params }) {
   return (
     <>
       <section className="lx-hero-img">
-        {collection.image && <img src={collection.image} alt={collection.name} />}
+        {curatedCollectionImage(collection.slug, collection.image) && <img src={curatedCollectionImage(collection.slug, collection.image)} alt={collection.name} />}
         <div className="container-wide lx-hero-inner">
           <nav className="lx-crumbs on-dark" aria-label="Breadcrumb">
             <Link href="/">Home</Link><span className="sep">/</span>
@@ -78,10 +79,10 @@ export default async function CollectionPage({ params }) {
                 </div>
               </div>
             </Reveal>
-            {collection.image && (
+            {curatedCollectionImage(collection.slug, collection.image) && (
               <Reveal delay={0.1}>
                 <figure className="fc-campaign-media">
-                  <img src={collection.image} alt={collection.name} loading="lazy" />
+                  <img src={curatedCollectionImage(collection.slug, collection.image)} alt={collection.name} loading="lazy" />
                   <figcaption>{collection.name} · AUREVÉ</figcaption>
                 </figure>
               </Reveal>

@@ -1,0 +1,160 @@
+/* ════════════════════════════════════════════════════════════════════
+   V12 MOBILE PRO-MAX (Muhammad screenshots 2026-12-31)
+   1. Mobile footer newsletter field usable, premium compact footer
+   2. Mobile product photography bigger / dominant (shop + home)
+   3. Mobile auth cinematic watch band + premium form
+   4. Chapter 01 (below hero) cinematic composition
+   5. Collection banners rich emerald grade, text contrast
+   Loaded LAST in app/layout.js.
+   ════════════════════════════════════════════════════════════════════ */
+
+/* ── 1 · Footer newsletter: field never collapses ────────────────── */
+body .footer .news-form{width:100%}
+body .footer .news-field{flex:1 1 0;min-width:0}
+body .footer .news-field .input{width:100%;min-width:0}
+@media(max-width:640px){
+  body .footer{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+  body .footer .news-form{flex-direction:column;gap:.55rem}
+  body .footer .news-field{flex:none;width:100%;padding:0 1rem;min-height:54px}
+  body .footer .news-field .input{min-height:54px;font-size:1rem}
+  body .footer .news-form .btn{width:100%;min-height:52px;font-size:.72rem}
+  body .footer .footer-grid{gap:1.35rem 1rem;padding:1.5rem 0 1.2rem}
+  body .footer .fc-news-heading{font-size:1.45rem;line-height:1.2}
+  body .footer .footer-news-note{-webkit-line-clamp:3;font-size:.9rem}
+  body .footer .social-row a{width:42px;height:42px}
+  body .footer .footer-direct{gap:.45rem}
+  body .footer .footer-direct a{font-size:.88rem;padding:.15rem 0}
+  body .footer .footer-assurances{gap:.7rem .9rem;padding:.95rem 0}
+  body .footer .footer-bottom{gap:.6rem;padding-bottom:.6rem}
+  /* Bottom nav owns the corner on mobile — back-to-top must never
+     cover ADD TO BAG / legal links. */
+  body .footer .back-top{display:none!important}
+}
+
+/* ── 2 · Mobile product photography: bigger, edge-to-edge ────────── */
+@media(max-width:760px){
+  body .lx-product-grid:not(.list){gap:.65rem}
+  body .lx-product-grid:not(.list) .pc-media,
+  body .showcase .pc-media,
+  body .product-card .pc-media{aspect-ratio:4/5.35}
+  body .lx-scope .pc-media img.pc-img-main,
+  body .lx-scope .pc-media img.pc-img-alt,
+  body .showcase .pc-media img,
+  body .product-card .pc-media img{
+    object-fit:cover!important;padding:0!important;object-position:center 42%}
+  body .lx-product-grid:not(.list) .pc-body{padding:.78rem .78rem .9rem}
+  body .lx-product-grid .pc-quick{gap:.4rem}
+  body .lx-product-grid .pc-quick .btn{min-height:44px;font-size:.6rem}
+  body .product-card .pc-wish,body .product-card .pc-compare{width:38px;height:38px}
+}
+@media(max-width:380px){
+  body .lx-product-grid:not(.list){gap:.55rem}
+  body .lx-product-grid:not(.list) .pc-body{padding:.68rem .68rem .82rem}
+}
+
+/* ── 3 · Mobile auth: cinematic watch band, form overlaps ────────── */
+@media(max-width:980px){
+  body .authx{grid-template-rows:auto 1fr;background:#02120D}
+  body .authx-visual{min-height:308px;padding:1.35rem 1.25rem 3.4rem;gap:1.2rem}
+  body .authx-visual img.authx-bg{object-position:center 36%;opacity:.97}
+  body .authx-visual::after{inset:12px}
+  body .authx-brand .word{font-size:1.75rem}
+  body .authx-brand .sub{margin-top:.45rem}
+  body .authx-statement .kicker{margin-bottom:.55rem}
+  body .authx-statement blockquote{font-size:1.62rem;line-height:1.18;max-width:320px}
+  body .authx-statement p{display:none}
+  body .authx-points{display:none}
+  body .authx-ring{width:220px;height:220px;right:-90px;top:8%}
+  body .authx-form{padding:0 .85rem 2.4rem;margin-top:-2.6rem;position:relative;z-index:5;
+    background:linear-gradient(180deg,transparent 0,#03231B 3.2rem,#02120D 100%)}
+  body .authx-card{width:min(520px,100%);padding:1.65rem 1.25rem 1.5rem;border-radius:10px}
+  body .authx-title{font-size:2rem}
+  body .authx-sub{font-size:.94rem;line-height:1.65}
+  body .authx-body{margin-top:1.35rem}
+  body .authx .field{margin-bottom:1rem}
+  body .authx .input,body .authx .select{min-height:56px;font-size:1rem}
+  body .authx-submit{min-height:58px;width:100%}
+  body .authx-foot{margin-top:1.25rem;padding-top:1rem}
+  body .authx .otp-wrap{gap:.45rem}
+  body .authx .otp-box{width:calc((100vw - 4.6rem)/6);max-width:56px;height:62px}
+}
+@media(max-width:380px){
+  body .authx-visual{min-height:282px;padding:1.15rem 1.05rem 3.2rem}
+  body .authx-statement blockquote{font-size:1.45rem}
+  body .authx-card{padding:1.45rem 1.05rem 1.35rem}
+  body .authx-title{font-size:1.82rem}
+}
+
+/* ── 4 · Chapter 01 — The House: cinematic below-hero ────────────── */
+body .house-chapter{
+  background:
+    radial-gradient(55% 70% at 88% 18%,rgba(201,168,94,.20),transparent 60%),
+    radial-gradient(45% 60% at 4% 90%,rgba(7,59,46,.14),transparent 62%),
+    linear-gradient(180deg,#F6F0E1 0%,#EFE5CF 58%,#F4EDDB 100%)}
+body .house-layout{gap:clamp(2.6rem,5.5vw,5.5rem)}
+body .house-title{letter-spacing:.005em}
+body .house-lead{font-size:1.06rem;line-height:1.85;max-width:560px}
+body .house-principles li{transition:padding-left .35s ease,color .35s ease}
+body .house-principles li:hover{padding-left:.6rem;color:#073B2E}
+body .house-media{
+  height:min(76svh,700px);min-height:460px;overflow:hidden;
+  background:radial-gradient(90% 80% at 50% 22%,#0B4636,#031C16 78%);
+  border:1px solid rgba(201,168,94,.6);
+  box-shadow:0 54px 100px -38px rgba(3,27,22,.62)}
+body .house-media img{
+  position:absolute;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;
+  object-fit:cover;object-position:center 38%;border:0;box-shadow:none;
+  filter:saturate(1.08) contrast(1.05)}
+body .house-media::after{content:'';position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(3,28,22,.18),transparent 34%,transparent 58%,rgba(3,28,22,.62))}
+body .house-media-tag{z-index:2;left:1.4rem;bottom:1.4rem;backdrop-filter:blur(8px);
+  background:rgba(3,27,22,.82)}
+body .house-orbit{z-index:1}
+@media(max-width:1024px){
+  body .house-media{height:min(58svh,560px);min-height:380px}
+}
+@media(max-width:640px){
+  body .house-chapter{padding-top:2.8rem;padding-bottom:2.8rem}
+  body .house-layout{gap:2rem}
+  body .house-title{font-size:clamp(2.35rem,11.5vw,3rem)}
+  body .house-lead{font-size:1rem;line-height:1.78}
+  body .house-principles{margin:1.5rem 0}
+  body .house-principles li{font-size:1.08rem;padding:.82rem 0}
+  body .house-ctas{display:flex;flex-wrap:wrap;gap:.7rem}
+  body .house-ctas .btn{flex:1 1 150px;justify-content:center;white-space:nowrap}
+  body .house-media{height:440px;min-height:400px}
+  body .house-media-tag{left:1rem;bottom:1rem;padding:.85rem 1.05rem}
+}
+
+/* ── 5 · Collection banners: rich grade + contrast ───────────────── */
+body .sig-card img,body .collection-card img,body .fc-campaign-media img{
+  filter:saturate(1.14) contrast(1.07) brightness(.94);
+  object-position:center 40%}
+body .sig-card::after,body .collection-card::after{
+  background:
+    linear-gradient(90deg,rgba(3,28,22,.42),transparent 55%),
+    linear-gradient(180deg,rgba(3,28,22,.16) 22%,rgba(3,28,22,.48) 56%,rgba(2,22,17,.95) 100%)}
+body .sig-body h3,body .collection-card h3{text-shadow:0 4px 26px rgba(0,0,0,.65)}
+body .sig-desc,body .collection-card .small{text-shadow:0 2px 14px rgba(0,0,0,.7)}
+@media(max-width:640px){
+  body .sig-card{min-height:330px}
+  body .sig-card img,body .collection-card img{object-position:center 38%}
+  body .sig-body{left:1.15rem;right:1.15rem;bottom:1.15rem}
+}
+
+/* Auth brand never clips; statement stays clear of the watch */
+@media(max-width:980px){
+  body .authx-brand{max-width:100%}
+  body .authx-brand .sub{letter-spacing:.3em}
+  body .authx-brand .sub::after{width:34px}
+  body .authx-statement{max-width:min(300px,78vw)}
+  body .authx-statement blockquote{text-shadow:0 3px 24px rgba(0,0,0,.9)}
+  body .authx-visual::before{background:
+    linear-gradient(90deg,rgba(2,18,13,.72),rgba(2,18,13,.18) 62%,transparent),
+    linear-gradient(180deg,rgba(2,18,13,.6),transparent 34%,rgba(2,18,13,.85) 92%)}
+}
+@media(max-width:980px){
+  body .authx-brand{width:fit-content;max-width:calc(100vw - 2.5rem);overflow:hidden}
+  body .authx-brand .sub{white-space:nowrap;font-size:.58rem;letter-spacing:.26em;gap:.55rem}
+  body .authx-brand .sub::after{width:26px;flex:none}
+}

@@ -6,6 +6,7 @@ import '@/styles/luxury-auth.css';
 import '@/styles/luxury-admin.css';
 import '@fortawesome/fontawesome-free/css/all.min.css';
 import '@/styles/v11-fixes.css';
+import '@/styles/v12-fixes.css';
 import { headers } from 'next/headers';
 import StoreProvider from '@/components/StoreProvider';
 import Header from '@/components/Header';
