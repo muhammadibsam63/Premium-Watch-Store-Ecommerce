@@ -310,3 +310,25 @@
   border-color:var(--av-emerald,#05291F)}
 .acct-addr-card.is-default{border-color:rgba(168,139,77,.85);
   box-shadow:0 0 0 1px rgba(201,168,92,.55),0 24px 50px -28px rgba(3,28,22,.45)}
+
+/* V6 mobile amendment: recommendation / mini cards (Muhammad screenshots)
+   Sale price never clipped, ADD TO BAG single line, wishlist disc stays
+   beside the button — never stranded below it. */
+.acct-rec-card .price{display:flex;flex-wrap:wrap;align-items:baseline;gap:.15rem .5rem;white-space:normal}
+.acct-rec-card .price .muted{margin-left:0!important}
+.acct-rec-card .name{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.7em}
+.acct-acts{flex-wrap:nowrap}
+.acct-acts .btn-gold{flex:1 1 auto;min-width:0;white-space:nowrap}
+.acct-acts .btn-ghost{flex:none;width:46px;padding:0;border-radius:999px}
+@media(max-width:640px){
+  .acct-rec-grid{gap:.75rem}
+  .acct-rec-card .body{padding:.8rem .8rem .9rem}
+  .acct-rec-card .name{font-size:.97rem}
+  .acct-rec-card .meta{font-size:.75rem}
+  .acct-rec-card .price{font-size:.94rem}
+  .acct-acts{gap:.45rem}
+  .acct-acts .btn{min-height:44px}
+  .acct-acts .btn-gold{padding:.6rem .45rem;font-size:.66rem;letter-spacing:.08em}
+  .acct-acts .btn-ghost{width:44px}
+  .acct-rec-card .media img{aspect-ratio:4/3.5}
+}

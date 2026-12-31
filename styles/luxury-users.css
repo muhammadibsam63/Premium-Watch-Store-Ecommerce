@@ -1,0 +1,98 @@
+/* luxury-users — Users management + Customer Activity (Workstream A).
+   Scoped to .usr-* inside .admin-shell; loaded from app/admin/layout.js.
+   Native cursor only (house rule). Page must never overflow at 390px:
+   the table becomes stacked cards and toolbars wrap. */
+
+.admin-shell .usr-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.1rem}
+@media(min-width:1500px){.admin-shell .usr-stats{grid-template-columns:repeat(8,1fr)}}
+@media(max-width:1100px){.admin-shell .usr-stats{grid-template-columns:repeat(2,1fr)}}
+.admin-shell .usr-stat{padding:1rem 1.1rem}
+.admin-shell .usr-stat p{margin:0;font-size:.68rem;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--adm-muted)}
+.admin-shell .usr-stat h2{margin:.35rem 0 0;font-size:1.7rem;line-height:1}
+.admin-shell .usr-stat small{display:block;margin-top:.35rem;color:var(--adm-muted);font-size:.72rem}
+
+.admin-shell .usr-toolbar{display:flex;flex-wrap:wrap;gap:.7rem;align-items:center;margin-bottom:1rem}
+.admin-shell .usr-toolbar .input,.admin-shell .usr-toolbar .select{width:auto;max-width:100%}
+.admin-shell .usr-search{flex:1 1 220px;min-width:0}
+.admin-shell .usr-date{display:flex;align-items:center;gap:.45rem;font-size:.78rem;color:var(--adm-muted)}
+.admin-shell .usr-date .input{width:auto}
+
+.admin-shell .usr-bulkbar{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;
+  padding:.7rem .9rem;margin-bottom:1rem;border:1px solid var(--adm-line-strong);
+  border-radius:12px;background:rgba(201,168,92,.08)}
+.admin-shell .usr-bulkbar strong{color:var(--adm-champagne)}
+
+.admin-shell .usr-tbl{min-width:980px}
+.admin-shell .usr-cell-main{min-width:220px}
+.admin-shell .usr-usercell{display:flex;gap:.75rem;align-items:center;min-width:0}
+.admin-shell .usr-avatar{flex:0 0 auto;width:40px;height:40px;border-radius:50%;overflow:hidden;
+  display:grid;place-items:center;font-weight:800;font-size:.8rem;letter-spacing:.04em;
+  color:#151A17;background:linear-gradient(135deg,#DEC78E,#C9A85C);
+  border:1px solid var(--adm-line-strong)}
+.admin-shell .usr-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.admin-shell .usr-usercell .usr-name{font-weight:700;overflow-wrap:anywhere}
+.admin-shell .usr-sub{font-size:.76rem;color:var(--adm-muted);overflow-wrap:anywhere}
+.admin-shell .usr-actions{display:flex;flex-wrap:wrap;gap:.4rem}
+.admin-shell .usr-check{width:17px;height:17px;accent-color:#C9A85C;cursor:pointer}
+.admin-shell .badge-deleted{background:rgba(120,120,120,.18);color:#B9B2A4;border-color:rgba(160,160,160,.4)}
+
+/* Mobile: table -> cards, labelled cells, no horizontal page overflow. */
+@media(max-width:760px){
+  .admin-shell .usr-table-wrap{overflow:visible}
+  .admin-shell .usr-tbl thead{display:none}
+  .admin-shell .usr-tbl{min-width:0}
+  .admin-shell .usr-cell-main{min-width:0}
+  .admin-shell .usr-tbl,.admin-shell .usr-tbl tbody,
+  .admin-shell .usr-tbl tr,.admin-shell .usr-tbl td{display:block;width:100%}
+  .admin-shell .usr-tbl tr{border:1px solid var(--adm-line);border-radius:12px;
+    padding:.85rem .95rem;margin-bottom:.8rem;background:rgba(201,168,92,.04)}
+  .admin-shell .usr-tbl td{border:0;padding:.28rem 0;display:flex;justify-content:space-between;
+    gap:1rem;align-items:center;min-width:0}
+  .admin-shell .usr-tbl td::before{content:attr(data-label);flex:0 0 auto;
+    font-size:.64rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--adm-muted)}
+  .admin-shell .usr-tbl td.usr-cell-main::before{content:''}
+  .admin-shell .usr-tbl td>*{min-width:0;text-align:right}
+  .admin-shell .usr-tbl td.usr-cell-main>*{text-align:left}
+  .admin-shell .usr-actions{justify-content:flex-end}
+  .admin-shell .usr-toolbar .input,.admin-shell .usr-toolbar .select{flex:1 1 140px}
+}
+
+/* Detail + activity timeline */
+.admin-shell .usr-kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem 1.4rem}
+@media(max-width:640px){.admin-shell .usr-kv{grid-template-columns:1fr}}
+.admin-shell .usr-kv div{min-width:0}
+.admin-shell .usr-kv dt{font-size:.64rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--adm-muted)}
+.admin-shell .usr-kv dd{margin:.15rem 0 0;overflow-wrap:anywhere}
+.admin-shell .usr-timeline{list-style:none;margin:0;padding:0;position:relative}
+.admin-shell .usr-timeline::before{content:'';position:absolute;left:7px;top:6px;bottom:6px;width:1px;
+  background:linear-gradient(180deg,var(--adm-line-strong),transparent)}
+.admin-shell .usr-timeline li{position:relative;padding:0 0 1rem 1.9rem;min-width:0}
+.admin-shell .usr-timeline li::before{content:'';position:absolute;left:2px;top:5px;width:11px;height:11px;
+  border-radius:50%;background:#05291F;border:2px solid var(--adm-gold)}
+.admin-shell .usr-timeline .usr-ev{font-weight:700;overflow-wrap:anywhere}
+.admin-shell .usr-timeline .usr-ev-meta{font-size:.78rem;color:var(--adm-muted);overflow-wrap:anywhere}
+.admin-shell .usr-note{border:1px solid var(--adm-line);border-radius:10px;padding:.7rem .85rem;margin-bottom:.6rem}
+.admin-shell .usr-note p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.admin-shell .usr-note small{color:var(--adm-muted)}
+.admin-shell .usr-danger{border-color:rgba(190,80,70,.45)}
+.admin-shell .usr-results{max-height:260px;overflow:auto;margin:.6rem 0;padding-left:1.1rem}
+.admin-shell .usr-results li{margin:.25rem 0;overflow-wrap:anywhere}
+/* Ivory workspace: danger buttons need dark red text (the emerald-theme
+   pink is unreadable on ivory). */
+.admin-shell .admin-main .btn-danger{background:rgba(190,60,50,.10);color:#9C2B23;border:1px solid rgba(190,60,50,.55)}
+.admin-shell .admin-main .btn-danger:hover:not(:disabled){background:rgba(190,60,50,.20);color:#7E1F18}
+
+/* Integration polish: fit full users table in 1440 workspace without clipping actions */
+@media(min-width:1100px){
+  .admin-shell .usr-tbl{min-width:0;width:100%;font-size:.86rem}
+  .admin-shell .usr-tbl th,.admin-shell .usr-tbl td{padding:.65rem .5rem}
+  .admin-shell .usr-cell-main{min-width:170px;max-width:210px}
+  .admin-shell .usr-avatar{width:34px;height:34px}
+}
+@media(min-width:1100px){
+  .admin-shell .usr-tbl{min-width:1040px;font-size:.82rem}
+  .admin-shell .usr-tbl th,.admin-shell .usr-tbl td{padding:.6rem .45rem}
+  .admin-shell .usr-cell-main{min-width:185px;max-width:205px}
+  .admin-shell .usr-avatar{width:34px;height:34px}
+  .admin-shell .usr-tbl .badge{font-size:.66rem;padding:.28rem .5rem;white-space:nowrap}
+}
