@@ -4,6 +4,7 @@ import { Notification, ContactMessage } from '@/lib/models';
 import { isStaff, ROLE_PERMISSIONS } from '@/lib/utils';
 import AdminShell from '@/components/admin/AdminShell';
 import { Toasts } from '@/components/admin/ui';
+import '@/styles/luxury-users.css';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Admin — AUREVÉ', robots: { index: false, follow: false } };

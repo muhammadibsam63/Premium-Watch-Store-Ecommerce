@@ -2,6 +2,7 @@ import { connectDB } from '@/lib/db';
 import { createSession, publicUser, rateLimit, apiError } from '@/lib/auth';
 import { attemptLogin } from '@/lib/verification';
 import { mergeGuestCart } from '@/lib/commerce';
+import { recordCustomerActivity } from '@/lib/customerActivity';
 
 // Response contract:
 //  200 { user } — session cookie set (legacy unverified included, banner state)
@@ -19,9 +20,18 @@ export async function POST(req) {
     }
     await connectDB();
     const { outcome, user } = await attemptLogin(email, password);
-    if (outcome === 'invalid') return Response.json({ error: 'Invalid email or password.', code: 'INVALID_CREDENTIALS' }, { status: 401 });
-    if (outcome === 'locked') return Response.json({ error: 'Account temporarily locked after repeated attempts. Try again in 15 minutes.', code: 'ACCOUNT_LOCKED' }, { status: 423 });
+    // Activity logging is fire-and-forget safe (never throws, never
+    // changes the response contract / enumeration behaviour).
+    if (outcome === 'invalid') {
+      await recordCustomerActivity({ event: 'login_failure', user, email, req });
+      return Response.json({ error: 'Invalid email or password.', code: 'INVALID_CREDENTIALS' }, { status: 401 });
+    }
+    if (outcome === 'locked') {
+      await recordCustomerActivity({ event: 'login_failure', user, email, details: 'account temporarily locked', req });
+      return Response.json({ error: 'Account temporarily locked after repeated attempts. Try again in 15 minutes.', code: 'ACCOUNT_LOCKED' }, { status: 423 });
+    }
     if (outcome === 'pending') {
+      await recordCustomerActivity({ event: 'login_blocked_pending', user, req });
       return Response.json({
         error: 'Please verify your email to activate your account. Enter the 6-digit code we sent you, or request a new one.',
         code: 'EMAIL_NOT_VERIFIED', pendingVerification: true, verificationRequired: true,
@@ -29,8 +39,16 @@ export async function POST(req) {
         verifyUrl: `/verify-email?email=${encodeURIComponent(user.email)}`,
       }, { status: 403 });
     }
-    if (outcome === 'suspended') return Response.json({ error: 'This account has been suspended. Please contact us.', code: 'ACCOUNT_SUSPENDED' }, { status: 403 });
+    if (outcome === 'suspended') {
+      await recordCustomerActivity({ event: 'login_blocked_suspended', user, req });
+      return Response.json({ error: 'This account has been suspended. Please contact us.', code: 'ACCOUNT_SUSPENDED' }, { status: 403 });
+    }
+    if (outcome === 'deleted') {
+      await recordCustomerActivity({ event: 'login_blocked_deleted', user, req });
+      return Response.json({ error: 'Invalid email or password.', code: 'INVALID_CREDENTIALS' }, { status: 401 });
+    }
     await createSession(user, remember);
+    await recordCustomerActivity({ event: 'login_success', user, req });
     await mergeGuestCart(user, req.headers.get('x-guest-id')).catch(() => {});
     return Response.json({ user: publicUser(user) });
   } catch (e) { return apiError(e); }

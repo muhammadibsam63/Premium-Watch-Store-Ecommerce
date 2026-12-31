@@ -8,51 +8,66 @@ import {
   Warehouse, Image as ImageIcon, ShoppingBag, CreditCard, Truck, TicketPercent,
   Users, Heart, Megaphone, Home, Sparkles, BookOpen, FileText, Star, Mail,
   MessageSquare, UserCog, KeyRound, Bell, ScrollText, Settings, ShieldCheck,
-  Search, Menu, X, LogOut,
+  Search, Menu, X, LogOut, Activity,
 } from 'lucide-react';
 import { Toasts, toast } from './ui';
 import { ROLE_LABELS } from '@/lib/utils';
 
-/* Merged blueprint (§13) sidebar: every item lands on a real module and
-   is hidden when the role lacks its permission; the target API enforces
-   the same permission server-side. Remaining real modules stay under
-   "More". Discounts & Coupons opens Discounts (Coupons cross-links, and
-   the item stays highlighted on /admin/coupons); Reports & Analytics
-   opens Reports (Analytics cross-links likewise). */
+/* Sidebar groups (Workstream A spec, exact order): CONTROL CENTER /
+   CATALOGUE / CUSTOMERS / COMMERCE / CONTENT / BUSINESS / SYSTEM.
+   Every pre-existing module stays reachable under a sensible group —
+   customizer (Catalogue), support + wishlist analytics (Customers),
+   marketing + newsletter (Commerce), pages (Content), notifications +
+   admin management + security profile (System). Legacy aliases:
+   /admin/customers highlights Users, /admin/coupons highlights
+   Discounts & Coupons, /admin/content highlights Homepage Management.
+   Items are hidden when the role lacks the permission; target APIs
+   enforce the same permission server-side. */
 const NAV = [
-  ['Control Center', [
+  ['CONTROL CENTER', [
     ['Dashboard', '/admin', 'dashboard', LayoutDashboard],
+  ]],
+  ['CATALOGUE', [
     ['Products', '/admin/products', 'products', Package],
     ['Categories', '/admin/categories', 'categories', FolderTree],
     ['Collections', '/admin/collections', 'collections', Layers],
-    ['Orders', '/admin/orders', 'orders', ShoppingBag],
-    ['Customers', '/admin/customers', 'customers', Users],
     ['Inventory', '/admin/inventory', 'inventory', Warehouse],
+    ['Build Your Watch', '/admin/customizer', 'customizer', SlidersHorizontal],
+  ]],
+  ['CUSTOMERS', [
+    ['Users', '/admin/users', 'users', Users],
+    ['Customer Activity', '/admin/customer-activity', 'customer_activity', Activity],
+    ['Reviews', '/admin/reviews', 'reviews', Star],
+    ['Support Messages', '/admin/support', 'support', MessageSquare],
+    ['Wishlist Analytics', '/admin/wishlist-analytics', 'marketing', Heart],
+  ]],
+  ['COMMERCE', [
+    ['Orders', '/admin/orders', 'orders', ShoppingBag],
     ['Payments', '/admin/payments', 'orders', CreditCard],
     ['Shipping', '/admin/shipping', 'shipping', Truck],
     ['Discounts & Coupons', '/admin/discounts', 'discounts', TicketPercent],
-    ['Reviews', '/admin/reviews', 'reviews', Star],
-    ['Wishlist Analytics', '/admin/wishlist-analytics', 'marketing', Heart],
+    ['Marketing Campaigns', '/admin/marketing', 'marketing', Megaphone],
     ['Newsletter', '/admin/newsletter', 'newsletter', Mail],
-    ['Support Messages', '/admin/support', 'support', MessageSquare],
-    ['Homepage Content/Studio', '/admin/homepage-studio', 'content', Home],
+  ]],
+  ['CONTENT', [
+    ['Homepage Management', '/admin/homepage-studio', 'content', Home],
+    ['Journal', '/admin/journal', 'content', BookOpen],
     ['Banners', '/admin/banners', 'content', Sparkles],
     ['Media Library', '/admin/media', 'media', ImageIcon],
-    ['Reports & Analytics', '/admin/reports', 'reports', Receipt],
-    ['Staff Management', '/admin/staff', 'staff', UserCog],
+    ['Pages', '/admin/pages', 'content', FileText],
+  ]],
+  ['BUSINESS', [
+    ['Analytics', '/admin/analytics', 'analytics', BarChart3],
+    ['Reports', '/admin/reports', 'reports', Receipt],
+  ]],
+  ['SYSTEM', [
+    ['Admin Users', '/admin/staff', 'staff', UserCog],
     ['Admin Management', '/admin/admin-management', 'staff', ShieldCheck],
     ['Roles & Permissions', '/admin/roles', 'staff', KeyRound],
-    ['Admin Profile', '/admin/security', 'security', ShieldCheck],
-    ['Settings', '/admin/settings', 'settings', Settings],
     ['Activity Logs', '/admin/logs', 'logs', ScrollText],
-  ]],
-  ['More', [
-    ['Analytics', '/admin/analytics', 'analytics', BarChart3],
-    ['Build Your Watch', '/admin/customizer', 'customizer', SlidersHorizontal],
-    ['Marketing Campaigns', '/admin/marketing', 'marketing', Megaphone],
-    ['Blog & Journal', '/admin/journal', 'content', BookOpen],
-    ['Pages', '/admin/pages', 'content', FileText],
     ['Notifications', '/admin/notifications', 'notifications', Bell],
+    ['Admin Profile & Security', '/admin/security', 'security', ShieldCheck],
+    ['Settings', '/admin/settings', 'settings', Settings],
   ]],
 ];
 
@@ -92,10 +107,14 @@ export default function AdminShell({ user, perms, bellCount, children }) {
   }, [pathname]);
 
   const can = (p) => perms.includes('*') || perms.includes(p);
-  const ALIASES = { '/admin/coupons': '/admin/discounts', '/admin/content': '/admin/homepage-studio' };
+  const ALIASES = {
+    '/admin/coupons': '/admin/discounts', '/admin/content': '/admin/homepage-studio',
+    '/admin/customers': '/admin/users',
+  };
   const isActive = (href) => {
     const [path, frag] = href.split('#');
     if (ALIASES[pathname] === path) return true;
+    if (pathname.startsWith('/admin/customers/') && path === '/admin/users') return true;
     if (frag) return pathname === path && hash === `#${frag}`;
     if (path === '/admin') return pathname === '/admin';
     /* Plain item yields to its hash sibling when a hash is present. */
@@ -185,10 +204,12 @@ export default function AdminShell({ user, perms, bellCount, children }) {
               <input className="input" placeholder="Search products…" value={q}
                 onChange={(e) => setQ(e.target.value)} aria-label="Search products" />
             </form>
+            {can('notifications') && (
             <Link href="/admin/notifications" className="adm-bell" aria-label={`Notifications${bellCount ? `, ${bellCount} unread` : ''}`}>
               <Bell size={18} />
               {bellCount > 0 && <span className="adm-bell-count">{bellCount > 99 ? '99+' : bellCount}</span>}
             </Link>
+            )}
             <span className="adm-role-pill"><i />{roleLabel}</span>
           </div>
         </header>

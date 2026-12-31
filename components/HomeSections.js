@@ -7,41 +7,66 @@ import {
 } from 'lucide-react';
 import ProductCard from './ProductCard';
 import { fmtPKR, productPrice } from '@/lib/utils';
-import { Reveal, Magnetic } from './Motion';
+import { Reveal, Magnetic, Stagger } from './Motion';
 import { api } from './StoreProvider';
 
-export function SectionHead({ eyebrow, title, href, cta = 'View All', dark = false, align = 'split' }) {
+export function SectionHead({ eyebrow, title, lead, href, cta = 'View All', dark = false, align = 'split' }) {
   return (
     <Reveal>
       <div className={`section-head ${align === 'center' ? 'section-head-center' : ''}`}>
-        <div>
+        <div className="section-head-copy">
           <span className="eyebrow" style={dark ? { color: 'var(--gold-light)' } : undefined}>{eyebrow}</span>
           <h2>{title}</h2>
+          {lead && <p className="section-lead">{lead}</p>}
         </div>
         {href && align !== 'center' && (href.startsWith('http') ? (
-          <a className={`btn ${dark ? 'btn-light' : 'btn-ghost'}`} href={href} target="_blank" rel="noreferrer">{cta} <ArrowRight size={15} /></a>
+          <a className={`btn section-view-all ${dark ? 'btn-light' : 'btn-ghost'}`} href={href} target="_blank" rel="noreferrer"><span>{cta}</span> <ArrowRight size={15} /></a>
         ) : (
-          <Link className={`btn ${dark ? 'btn-light' : 'btn-ghost'}`} href={href}>{cta} <ArrowRight size={15} /></Link>
+          <Link className={`btn section-view-all ${dark ? 'btn-light' : 'btn-ghost'}`} href={href}><span>{cta}</span> <ArrowRight size={15} /></Link>
         ))}
       </div>
     </Reveal>
   );
 }
 
-export function ProductRow({ title, eyebrow, products, ratings = {}, href = '/shop', tone = 'ivory', stagger = false, limit = 4 }) {
+/* ── Product showcase grid (V6) ──────────────────────────────────────
+   Every homepage product showcase is an elegant responsive grid —
+   no horizontal-scrolling rails anywhere. Variants alternate the
+   editorial composition so no two showcases read identically:
+     editorial  Featured: offset columns on ivory
+     signature  Signature Watches: numbered 4-col on sand
+     arrivals   New Arrivals: lead piece spans two columns
+     limited    Limited: dark ground
+     compact    Recently Viewed: quiet sand
+   GSAP stagger reveal via lib/motion (reduced-motion safe, cleaned
+   up on unmount / client navigation). */
+export function ProductRow({
+  title, eyebrow, lead, products, ratings = {}, href = '/shop',
+  tone = 'ivory', stagger = false, limit = 4, variant = 'editorial', cta,
+}) {
   if (!products?.length) return null;
   const dark = tone === 'dark';
+  const items = products.slice(0, limit);
   return (
-    <section className={`section product-row ${dark ? 'dark-section' : ''} ${tone === 'sand' ? 'tone-sand' : ''}`}>
+    <section className={`section product-row showcase showcase-${variant} ${dark ? 'dark-section' : ''} ${tone === 'sand' ? 'tone-sand' : ''}`}>
       <div className="container-wide">
-        <SectionHead eyebrow={eyebrow} title={title} href={href} dark={dark} />
-        <div className={`grid-4 ${stagger ? 'grid-stagger' : ''}`}>
-          {products.slice(0, limit).map((p, i) => (
-            <Reveal key={p.slug} delay={i * 0.09} variant={i % 2 ? 'scale' : 'up'}>
+        <SectionHead eyebrow={eyebrow} title={title} lead={lead} href={href} cta={cta} dark={dark} />
+        <Stagger className={`showcase-grid showcase-grid-${variant} ${stagger ? 'showcase-offset' : ''}`} stagger={0.09}>
+          {items.map((p, i) => (
+            <div key={p.slug} className={`showcase-cell ${variant === 'arrivals' && i === 0 ? 'showcase-cell-lead' : ''}`}>
               <ProductCard product={p} rating={ratings[p.slug]} />
-            </Reveal>
+            </div>
           ))}
-        </div>
+          {variant === 'signature' && (
+            <div className="showcase-cell showcase-tile-cell">
+              <Link href={href} className="showcase-tile">
+                <span className="eyebrow">Signature Watches</span>
+                <strong>View All Best Sellers</strong>
+                <span className="showcase-tile-cta">Explore the Collection <ArrowRight size={15} /></span>
+              </Link>
+            </div>
+          )}
+        </Stagger>
       </div>
     </section>
   );
@@ -60,7 +85,7 @@ export function RecentlyViewed({ ratings = {} }) {
     } catch {}
   }, []);
   if (!products.length) return null;
-  return <ProductRow title="Recently Viewed" eyebrow="Continue Exploring" products={products} ratings={ratings} tone="sand" />;
+  return <ProductRow title="Recently Viewed" eyebrow="Continue Exploring" products={products} ratings={ratings} tone="sand" variant="compact" />;
 }
 
 export function MarqueeStrip() {
@@ -212,7 +237,7 @@ export function SignatureEmerald({ products, ratings = {} }) {
                     <img src={p.images?.[0]?.url} alt={p.name} loading="lazy" />
                     <span className="signature-list-body">
                       <strong>{p.name}</strong>
-                      <span>{[p.caseSize, p.movement].filter(Boolean).join(' · ')}</span>
+                      <span>{[p.caseSize, p.movement, p.stock <= 0 ? 'Out of stock' : p.stock <= 3 ? `Only ${p.stock} left` : 'In stock'].filter(Boolean).join(' · ')}</span>
                     </span>
                     <span className="signature-list-price">{fmtPKR(productPrice(p))}</span>
                     <ArrowRight size={16} aria-hidden="true" />
@@ -230,23 +255,38 @@ export function SignatureEmerald({ products, ratings = {} }) {
   );
 }
 
-/* ── Automatic showcase: light horizontal rail, movement-led meta. ── */
+/* ── Automatic showcase: asymmetric editorial grid (V6 — the old
+      horizontal rail is gone). Sticky movement-led intro column beside
+      large two-column cards on desktop; stacked intro + grid below. ── */
 export function AutomaticShowcase({ products, ratings = {} }) {
   if (!products?.length) return null;
   return (
-    <section className="section automatic-section">
-      <div className="container-wide">
-        <SectionHead eyebrow="Automatic Movements" title="Wound by Your Wrist" href="/categories/automatic-watches" cta="All Automatic" />
-      </div>
-      <div className="container-wide">
-        <div className="auto-rail" role="list" aria-label="Automatic watches">
-          {products.map((p, i) => (
-            <Reveal key={p.slug} delay={i * 0.07} className="auto-cell">
+    <section className="section automatic-section showcase showcase-automatic">
+      <div className="container-wide automatic-layout">
+        <Reveal variant="left" className="automatic-intro-wrap">
+          <div className="automatic-intro">
+            <span className="eyebrow">Automatic Movements</span>
+            <h2>Wound by<br /><em>Your Wrist</em></h2>
+            <p className="section-lead">
+              Self-winding calibres, regulated and inspected before casing —
+              no battery, no compromise. Each reference below is a genuine
+              automatic from the current catalogue.
+            </p>
+            <Magnetic>
+              <Link className="btn btn-ghost section-view-all" href="/categories/automatic-watches">
+                <span>All Automatic</span> <ArrowRight size={15} />
+              </Link>
+            </Magnetic>
+            <span className="automatic-rule" aria-hidden="true"><i /></span>
+          </div>
+        </Reveal>
+        <Stagger className="showcase-grid showcase-grid-automatic" stagger={0.09}>
+          {products.slice(0, 6).map((p) => (
+            <div key={p.slug} className="showcase-cell">
               <ProductCard product={p} rating={ratings[p.slug]} />
-            </Reveal>
+            </div>
           ))}
-        </div>
-        <p className="auto-note">Self-winding calibres, regulated and inspected before casing — no battery, no compromise.</p>
+        </Stagger>
       </div>
     </section>
   );
@@ -269,6 +309,9 @@ export function ChronographShowcase({ products }) {
                   <span className="chrono-body">
                     <strong>{p.name}</strong>
                     <span>{[p.movement, p.caseSize, p.waterResistance && `${p.waterResistance} water resistance`].filter(Boolean).join(' · ')}</span>
+                    <span className={`chrono-stock ${p.stock <= 0 ? 'out' : p.stock <= 3 ? 'low' : ''}`}>
+                      {p.stock <= 0 ? 'Out of stock' : p.stock <= 3 ? `Only ${p.stock} left` : 'In stock'}
+                    </span>
                   </span>
                   <span className="chrono-price">{fmtPKR(productPrice(p))}</span>
                   <span className="chrono-cta">Discover <ArrowRight size={15} /></span>

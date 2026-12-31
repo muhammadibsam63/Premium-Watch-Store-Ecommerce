@@ -1,6 +1,7 @@
 import { connectDB } from '@/lib/db';
 import { User } from '@/lib/models';
 import { requireUser, verifyPassword, hashPassword, createSession, apiError } from '@/lib/auth';
+import { recordCustomerActivity } from '@/lib/customerActivity';
 
 // Changing the password invalidates every other session (tokenVersion bump)
 // and any outstanding reset link; this browser is re-issued a fresh session
@@ -22,6 +23,7 @@ export async function POST(req) {
     u.resetTokenHash = undefined;
     u.resetTokenExpires = undefined;
     await u.save();
+    await recordCustomerActivity({ event: 'password_changed', user: u, req });
     await createSession(u, true);
     return Response.json({ ok: true });
   } catch (e) { return apiError(e); }

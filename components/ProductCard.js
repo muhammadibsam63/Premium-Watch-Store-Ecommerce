@@ -106,7 +106,8 @@ export default function ProductCard({ product, rating }) {
           <Link href={`/product/${product.slug}`} aria-label={product.name}>
             {primary?.url && (
               <img className={`pc-img-main ${imgLoaded ? 'loaded' : ''}`} src={primary.url}
-                alt={primary.alt || product.name} loading="lazy" onLoad={() => setImgLoaded(true)} />
+                alt={primary.alt || product.name} loading="lazy" onLoad={() => setImgLoaded(true)}
+                ref={(el) => { if (el && el.complete && el.naturalWidth > 0 && !imgLoaded) setImgLoaded(true); }} />
             )}
             {secondary && <img className="pc-img-alt" src={secondary.url} alt="" loading="lazy" aria-hidden="true" />}
           </Link>

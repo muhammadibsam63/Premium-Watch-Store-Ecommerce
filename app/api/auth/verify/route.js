@@ -3,6 +3,7 @@ import { User } from '@/lib/models';
 import { getSessionUser, createSession, publicUser, rateLimit, apiError } from '@/lib/auth';
 import { verifyWithCode, verifyWithToken, cleanupExpiredPending, accountStatus, appUrlFrom } from '@/lib/verification';
 import { mergeGuestCart } from '@/lib/commerce';
+import { recordCustomerActivity } from '@/lib/customerActivity';
 
 // Verify a pending registration (email + code, no session needed) or a legacy
 // unverified account (session + code), or via the single-use email link
@@ -24,6 +25,7 @@ export async function POST(req) {
     const me = await getSessionUser();
 
     async function finish(user, alreadyVerified) {
+      if (!alreadyVerified) await recordCustomerActivity({ event: 'email_verified', user, req });
       let sessionCreated = false;
       const sameUser = me && String(me._id) === String(user._id);
       if (!alreadyVerified && accountStatus(user) === 'active' && (!me || sameUser)) {

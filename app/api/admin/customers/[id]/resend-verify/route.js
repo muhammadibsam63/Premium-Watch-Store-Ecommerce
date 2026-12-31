@@ -2,14 +2,20 @@ import { connectDB } from '@/lib/db';
 import { User } from '@/lib/models';
 import { requireAdmin, logActivity, apiError, mailerConfigured } from '@/lib/auth';
 import { issueVerification, appUrlFrom } from '@/lib/verification';
+import { requireUserAction } from '@/lib/userAdmin';
+import { recordCustomerActivity } from '@/lib/customerActivity';
 
 export async function POST(req, { params }) {
   try {
     const actor = await requireAdmin('customers');
+    requireUserAction(actor, 'resend_verify');
     await connectDB();
     const { id } = await params;
     const user = await User.findById(id);
     if (!user) return Response.json({ error: 'Customer not found' }, { status: 404 });
+    if (user.role !== 'customer' || (user.status || 'active') === 'deleted') {
+      return Response.json({ error: 'Verification codes can only be resent to customer accounts' }, { status: 409 });
+    }
     if (user.emailVerified) return Response.json({ ok: true, alreadyVerified: true, message: 'This customer is already verified.', emailConfigured: mailerConfigured() });
     const mail = await issueVerification(user, appUrlFrom(req));
     if (mail.reason === 'cooldown') {
@@ -30,6 +36,7 @@ export async function POST(req, { params }) {
       }, { status: notConfigured ? 503 : 502 });
     }
     await logActivity(actor, 'customer-resend-verification', 'User', id, user.email);
+    await recordCustomerActivity({ event: 'verification_resent', user, actor, req });
     return Response.json({
       ok: true, emailConfigured: true,
       message: `Verification code sent to ${user.email}.`,

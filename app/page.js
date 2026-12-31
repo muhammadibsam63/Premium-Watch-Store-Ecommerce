@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { Fragment } from 'react';
 import Hero from '@/components/Hero';
-import ProductCard from '@/components/ProductCard';
 import { Reveal, Counter, Magnetic } from '@/components/Motion';
 import {
   ProductRow, RecentlyViewed, TrustSection, MaterialsSection, InstagramSection,
@@ -41,7 +40,7 @@ export default async function HomePage() {
       ? getProducts({ slug: { $in: featuredSlugs } }, {}, 24)
       : getProducts({ featured: true }, { createdAt: -1 }, 4),
     getProducts({ bestseller: true }, { soldCount: -1 }, 8),
-    getProducts({ newArrival: true }, { createdAt: -1 }, 4),
+    getProducts({ newArrival: true }, { createdAt: -1 }, 7),
     getProducts({ limited: true }, { createdAt: -1 }, 4),
     getApprovedReviews(3), getJournal(3),
     Banner.find({ placement: 'promo', active: true }).sort({ sortOrder: 1 }).limit(3).lean().then(serialize),
@@ -81,7 +80,7 @@ export default async function HomePage() {
     featured: (
       <>{      (
               <>
-                <ProductRow title="Featured Timepieces" eyebrow="Signatures of the House" products={featured} ratings={ratings} href="/shop" stagger />
+                <ProductRow title="Featured Timepieces" eyebrow="Signatures of the House" lead="The references that define the house — emerald, champagne gold and restraint, composed to be kept." products={featured} ratings={ratings} href="/shop" stagger variant="editorial" />
                 <SignatureEmerald products={signature} ratings={ratings} />
               </>
             )}</>
@@ -134,7 +133,7 @@ export default async function HomePage() {
     bestsellers: (
       <>{      (
               <>
-                <ProductRow title="Signature Watches" eyebrow="Best Sellers · Most Desired" products={signatureWatches} ratings={ratings} href="/shop?best=1" tone="sand" limit={8} />
+                <ProductRow title="Signature Watches" eyebrow="Best Sellers · Most Desired" lead="Our most desired references, ranked by the owners who chose them." products={signatureWatches} ratings={ratings} href="/shop?best=1" tone="sand" limit={8} variant="signature" />
                 <AutomaticShowcase products={automatics} ratings={ratings} />
               </>
             )}</>
@@ -184,7 +183,7 @@ export default async function HomePage() {
     newArrivals: (
       <>{      (
               <>
-                <ProductRow title="New Arrivals" eyebrow="Fresh From the Atelier" products={newArrivals} ratings={ratings} href="/shop?new=1" stagger />
+                <ProductRow title="NEW ARRIVALS" eyebrow="Fresh From the Atelier" lead="Discover the latest expressions of timeless craftsmanship." products={newArrivals} ratings={ratings} href="/shop?new=1" limit={7} variant="arrivals" cta="VIEW ALL" />
                 <ChronographShowcase products={chronographs} />
               </>
             )}</>
@@ -194,17 +193,10 @@ export default async function HomePage() {
     ),
     limited: (
       <>{      limited.length > 0 && (
-              <section className="section dark-section limited-section">
+              <div className="limited-wrap">
                 <span className="ghost-word ghost-word-right" aria-hidden="true">LIMITED</span>
-                <div className="container-wide">
-                  <SectionHead eyebrow="Limited Editions" title="Numbered. Finite. Yours." href="/collections/limited-editions" cta="View Limited" dark />
-                  <div className="grid-4">
-                    {limited.slice(0, 4).map((p, i) => (
-                      <Reveal key={p.slug} delay={i * 0.09}><ProductCard product={p} rating={ratings[p.slug]} /></Reveal>
-                    ))}
-                  </div>
-                </div>
-              </section>
+                <ProductRow title="Numbered. Finite. Yours." eyebrow="Limited Editions" lead="Small runs, individually numbered. When a reference closes, it does not return." products={limited} ratings={ratings} href="/collections/limited-editions" cta="View Limited" tone="dark" limit={4} variant="limited" />
+              </div>
             )}</>
     ),
     journal: (

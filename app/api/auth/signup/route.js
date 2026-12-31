@@ -1,6 +1,7 @@
 import { connectDB } from '@/lib/db';
 import { rateLimit, apiError } from '@/lib/auth';
 import { signupAccount, appUrlFrom, PENDING_TTL_MS } from '@/lib/verification';
+import { recordCustomerActivity } from '@/lib/customerActivity';
 
 // Pending-registration signup (§10). Response contract:
 //  200 { ok, pendingVerification:true, verificationRequired:true, email,
@@ -58,6 +59,7 @@ export async function POST(req) {
         }, { status: notConfigured ? 503 : 502 });
       }
       default: // 'pending' — provider accepted the mail; only now show verify UI
+        await recordCustomerActivity({ event: 'registration_pending', user: result.user, req });
         return Response.json({
           ok: true,
           pendingVerification: true,

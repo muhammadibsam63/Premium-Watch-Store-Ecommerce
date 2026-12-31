@@ -1,6 +1,7 @@
 import { connectDB } from '@/lib/db';
 import { rateLimit, apiError, mailerConfigured } from '@/lib/auth';
 import { requestPasswordReset, appUrlFrom } from '@/lib/verification';
+import { recordCustomerActivity } from '@/lib/customerActivity';
 
 // Enumeration-safe (§11): identical generic response whether the account
 // exists, is pending/suspended, or mail delivery failed. emailConfigured
@@ -14,7 +15,9 @@ export async function POST(req) {
       return Response.json({ error: 'Too many attempts. Please wait a minute.', code: 'RATE_LIMITED' }, { status: 429 });
     }
     await connectDB();
-    await requestPasswordReset(email, appUrlFrom(req)).catch(() => {});
+    const reset = await requestPasswordReset(email, appUrlFrom(req)).catch(() => null);
+    // Recorded only when the account exists; response stays generic.
+    if (reset?.user) await recordCustomerActivity({ event: 'password_reset_requested', user: reset.user, req });
     return Response.json({ ok: true, emailConfigured: mailerConfigured() });
   } catch (e) { return apiError(e); }
 }
