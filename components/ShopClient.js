@@ -78,8 +78,20 @@ export default function ShopClient({ products, categories, collections, ratings 
   const [minRating, setMinRating] = useState(0);
   const [sort, setSort] = useState('featured');
   const [view, setView] = useState('grid');
+  /* Layout choice persists across visits (grid/list). */
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('aureve_shop_view');
+      if (saved === 'list' || saved === 'grid') setView(saved);
+    } catch {}
+  }, []);
+  const chooseView = (v) => {
+    setView(v);
+    try { localStorage.setItem('aureve_shop_view', v); } catch {}
+  };
   const [visible, setVisible] = useState(PAGE);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [railHidden, setRailHidden] = useState(false);
   /* Expandable filter groups: primary refinements open, the rest one tap
      away; a group holding an active selection always shows its count. */
   const [openGroups, setOpenGroups] = useState({
@@ -237,7 +249,7 @@ export default function ShopClient({ products, categories, collections, ratings 
   return (
     <div className="lx-scope">
       <div className={`lx-filter-scrim ${filtersOpen ? 'open' : ''}`} onClick={() => setFiltersOpen(false)} aria-hidden="true" />
-      <div className="lx-shop-layout">
+      <div className={`lx-shop-layout ${railHidden ? 'rail-hidden' : ''}`}>
         <aside className={`lx-filters ${filtersOpen ? 'open' : ''}`} aria-label="Refine timepieces">
           <div className="lx-filters-head">
             <h2>Refine</h2>
@@ -256,6 +268,10 @@ export default function ShopClient({ products, categories, collections, ratings 
           </Group>
 
           <Group title="Price Range" {...groupProps("Price Range")}>
+            <input type="range" className="lx-range lx-range-min" min={priceFloor} max={priceCeil} step="10000" value={lo}
+              style={{ '--fill': `${priceCeil > priceFloor ? ((lo - priceFloor) / (priceCeil - priceFloor)) * 100 : 0}%` }}
+              onChange={(e) => { const v = +e.target.value; setMinPrice(v <= priceFloor ? null : Math.min(v, hi)); resetVisible(); }}
+              aria-label="Minimum price" aria-valuetext={`From ${fmtPKR(lo)}`} />
             <input type="range" className="lx-range" min={priceFloor} max={priceCeil} step="10000" value={hi}
               style={{ '--fill': `${priceCeil > priceFloor ? ((hi - priceFloor) / (priceCeil - priceFloor)) * 100 : 100}%` }}
               onChange={(e) => { const v = +e.target.value; setMaxPrice(v >= priceCeil ? null : Math.max(v, lo)); resetVisible(); }}
@@ -364,14 +380,16 @@ export default function ShopClient({ products, categories, collections, ratings 
               {filtered.length > 0 && <span className="lx-showing" style={{ display: 'block' }}>Showing {pageItems.length} of {filtered.length}</span>}
             </span>
             <div className="lx-toolbar-tools">
-              <button className="lx-btn ghost sm lx-filters-btn" onClick={() => setFiltersOpen(true)} aria-expanded={filtersOpen}>
-                <SlidersHorizontal size={15} /> Filters{activeCount ? ` (${activeCount})` : ''}
+              <button className="lx-btn ghost sm lx-filter-toggle-btn"
+                onClick={() => (window.innerWidth <= 1100 ? setFiltersOpen(true) : setRailHidden((v) => !v))}
+                aria-expanded={railHidden ? false : true} aria-label="Toggle filters">
+                <SlidersHorizontal size={15} /> FILTER{activeCount ? ` (${activeCount})` : ''}
               </button>
               <div className="lx-viewtoggle" role="group" aria-label="Layout">
-                <button className={view === 'grid' ? 'active' : ''} onClick={() => setView('grid')} aria-label="Grid view" aria-pressed={view === 'grid'}><LayoutGrid size={17} /></button>
-                <button className={view === 'list' ? 'active' : ''} onClick={() => setView('list')} aria-label="List view" aria-pressed={view === 'list'}><Rows3 size={17} /></button>
+                <button className={view === 'grid' ? 'active' : ''} onClick={() => chooseView('grid')} aria-label="Grid view" aria-pressed={view === 'grid'}><LayoutGrid size={16} /><span>GRID</span></button>
+                <button className={view === 'list' ? 'active' : ''} onClick={() => chooseView('list')} aria-label="List view" aria-pressed={view === 'list'}><Rows3 size={16} /><span>LIST</span></button>
               </div>
-              <label className="lx-label" htmlFor="lx-sort" style={{ margin: 0 }}>Sort</label>
+              <label className="lx-label lx-sort-label" htmlFor="lx-sort" style={{ margin: 0 }}>SORT</label>
               <select id="lx-sort" className="lx-select lx-sort" value={sort}
                 onChange={(e) => { setSort(e.target.value); resetVisible(); }}>
                 <option value="featured">Featured</option>
@@ -391,14 +409,14 @@ export default function ShopClient({ products, categories, collections, ratings 
                   <button onClick={() => { c.clear(); resetVisible(); }} aria-label={`Remove filter ${c.label}`}><X size={13} /></button>
                 </span>
               ))}
-              <button className="lx-clear" onClick={clearAll}>Clear all</button>
+              <button className="lx-clear" onClick={clearAll}>CLEAR ALL</button>
             </div>
           )}
 
           {pageItems.length ? (
             <div ref={gridRef} className={`lx-product-grid ${view === 'list' ? 'list' : ''}`}>
               {pageItems.map((p, i) => (
-                <div key={p.slug} className={`lx-product-cell ${view === 'grid' && activeCount === 0 && visible <= PAGE && i === 0 ? 'lx-cell-lead' : ''}`}>
+                <div key={p.slug} className={`lx-product-cell ${view === 'grid' && (i % 8 === 0 || i % 8 === 5) ? 'lx-cell-lead' : ''} ${view === 'grid' && i % 8 === 5 ? 'lx-cell-lead-rev' : ''}`}>
                   <ProductCard product={p} rating={ratings[p.slug]} />
                 </div>
               ))}

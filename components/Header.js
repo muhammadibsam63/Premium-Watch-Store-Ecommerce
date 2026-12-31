@@ -38,7 +38,9 @@ const CARE_LINKS = [
 /* Blueprint announcement rotation. An admin-set announcement text (Admin →
    Content) is prepended to this rotation; clearing it restores these four. */
 const DEFAULT_NOTICES = [
-  ['fa-solid fa-truck-fast', 'Complimentary Shipping Across Pakistan'],
+  /* Truthful harmonisation: standard shipping is complimentary on
+     orders above PKR 300,000 (see shipping policy / product page). */
+  [null, '✦ Complimentary Shipping Across Pakistan on Orders Above PKR 300,000'],
   ['fa-solid fa-gem', 'Authentic Luxury Timepieces'],
   ['fa-solid fa-shield-halved', 'Secure Checkout'],
   ['fa-solid fa-headset', 'Dedicated Customer Support'],
@@ -64,7 +66,7 @@ function AnnouncementBar({ announcement }) {
       <div className="announce-inner">
         <span className="announce-side" aria-hidden="true">EST. IN EMERALD</span>
         <p className="announce-msg" key={text}>
-          <Fa c={iconClass} s={13} />
+          {iconClass && <Fa c={iconClass} s={13} />}
           <span>{text}</span>
         </p>
         <span className="announce-side announce-side-r" aria-hidden="true">
@@ -122,7 +124,7 @@ export default function Header({ announcement }) {
     <>
       <AnnouncementBar announcement={announcement} />
       <header
-        className={`nav-wrap ${solid ? 'solid' : 'over-hero'} ${isHome ? 'is-home' : ''}`}
+        className={`nav-wrap ${solid ? 'solid' : 'over-hero'} ${scrolled ? 'scrolled' : ''} ${isHome ? 'is-home' : ''}`}
         onMouseLeave={() => setMega(null)}
       >
         <div className="nav">

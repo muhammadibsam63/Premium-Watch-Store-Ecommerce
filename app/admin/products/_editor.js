@@ -34,6 +34,7 @@ export default function ProductEditor({ product, categories, collections, cloudi
   const [errors, setErrors] = useState({});
   const [savedAt, setSavedAt] = useState('');
   const [dragUid, setDragUid] = useState('');
+  const [dropActive, setDropActive] = useState(false);
   const [overUid, setOverUid] = useState('');
   const fileRef = useRef(null);
   const initial = useRef(JSON.stringify(f));
@@ -98,6 +99,23 @@ export default function ProductEditor({ product, categories, collections, cloudi
       if (url) setF((s) => ({ ...s, images: [...s.images, withUid({ url, alt: f.name || '' })] }));
     }
     setUploading(false);
+  }
+
+  async function dropMedia(e) {
+    e.preventDefault(); setDropActive(false);
+    const files = [...(e.dataTransfer?.files || [])].filter((f) => f.type.startsWith('image/'));
+    if (files.length) {
+      if (!cloudinaryConfigured) {
+        return toast('File upload is not configured (Cloudinary keys missing) — drop an image URL instead. Nothing was uploaded.', 'error');
+      }
+      return uploadFiles({ target: { files, value: '' } });
+    }
+    const text = (e.dataTransfer?.getData('text/uri-list') || e.dataTransfer?.getData('text/plain') || '').trim().split('\n')[0];
+    if (/^(https?:\/\/|\/)/.test(text)) {
+      setF((s) => ({ ...s, images: [...s.images, withUid({ url: text, alt: s.name || '' })] }));
+      return toast('Image added by URL — it will save with the product');
+    }
+    return toast('Drop an image file or an image URL here', 'error');
   }
 
   function validate() {
@@ -188,10 +206,18 @@ export default function ProductEditor({ product, categories, collections, cloudi
         </button>
       </PageHead>
 
+      <nav className="hc-editor-index" aria-label="Product editor sections">
+        {[['GENERAL', 'editor-general'], ['MEDIA', 'editor-media'], ['PRICING', 'editor-pricing'],
+          ['INVENTORY', 'editor-inventory'], ['VARIANTS', 'editor-variants'],
+          ['COLLECTIONS', 'editor-collections'], ['SEO', 'editor-seo'],
+          ['PUBLISHING', 'editor-publishing']].map(([label, id]) => (
+          <a key={id} href={`#${id}`}>{label}</a>
+        ))}
+      </nav>
       <div className="bi-editor">
         <div className="bi-editor-col">
-          <section className="bi-section bi-rise">
-            <h3>Basic information</h3>
+          <section className="bi-section bi-rise" id="editor-general">
+            <h3 className="hc-section-head">GENERAL</h3>
             <p className="bi-section-sub">Name, SKU and slug identify the timepiece everywhere — storefront, orders and reports.</p>
             <div className="form-grid">
               {text('name', 'Name *', {
@@ -221,8 +247,8 @@ export default function ProductEditor({ product, categories, collections, cloudi
             </Field>
           </section>
 
-          <section className="bi-section bi-rise">
-            <h3>Photography &amp; gallery</h3>
+          <section className="bi-section bi-rise" id="editor-media">
+            <h3 className="hc-section-head">MEDIA</h3>
             <p className="bi-section-sub">
               Drag images to reorder, or use the arrows. The first image is the primary cover shown in the shop.
             </p>
@@ -233,6 +259,16 @@ export default function ProductEditor({ product, categories, collections, cloudi
                 nothing is uploaded or faked.
               </div>
             )}
+            <div className={`hc-dropzone${dropActive ? ' is-active' : ''}`}
+              onDragOver={(e) => { e.preventDefault(); setDropActive(true); }}
+              onDragLeave={() => setDropActive(false)}
+              onDrop={dropMedia}
+              role="note" aria-label="Drop image files or an image URL here">
+              <Upload size={18} aria-hidden="true" />
+              <span>{cloudinaryConfigured
+                ? 'Drop image files here to upload via Cloudinary, or drop an image URL.'
+                : 'Drop an image URL here to add it. File upload is not configured — dropped files will not be uploaded.'}</span>
+            </div>
             {errors.images && <p className="bi-field-error" style={{ marginBottom: 10 }}>{errors.images}</p>}
             <div className="bi-gallery">
               {f.images.length === 0 && <div className="bi-empty">No images yet — add the first photograph by URL below.</div>}
@@ -292,7 +328,7 @@ export default function ProductEditor({ product, categories, collections, cloudi
           </section>
 
           <section className="bi-section bi-rise">
-            <h3>Specifications</h3>
+            <h3 className="hc-section-head">GENERAL — SPECIFICATION</h3>
             <p className="bi-section-sub">Only what is true for this reference — leave a field blank rather than inventing a spec.</p>
             <div className="form-grid">
               {text('movement', 'Movement', { placeholder: 'Automatic' })}
@@ -308,8 +344,8 @@ export default function ProductEditor({ product, categories, collections, cloudi
             </div>
           </section>
 
-          <section className="bi-section bi-rise">
-            <h3>Variants</h3>
+          <section className="bi-section bi-rise" id="editor-variants">
+            <h3 className="hc-section-head">VARIANTS</h3>
             <p className="bi-section-sub">Optional configurations (size / material / strap) with their own SKU and stock.</p>
             {errors.variants && <p className="bi-field-error" style={{ marginBottom: 10 }}>{errors.variants}</p>}
             {f.variants.length === 0 && <div className="bi-empty">No variants — the product sells as a single configuration.</div>}
@@ -346,8 +382,8 @@ export default function ProductEditor({ product, categories, collections, cloudi
         </div>
 
         <div className="bi-editor-col">
-          <section className="bi-section bi-rise">
-            <h3>Pricing</h3>
+          <section className="bi-section bi-rise" id="editor-pricing">
+            <h3 className="hc-section-head">PRICING</h3>
             <p className="bi-section-sub">
               {effectivePrice != null ? <>Customer pays <strong>{fmtPKR(effectivePrice)}</strong>{f.salePrice ? ' (sale price)' : ''}.</> : 'Set the regular price in PKR.'}
             </p>
@@ -365,8 +401,8 @@ export default function ProductEditor({ product, categories, collections, cloudi
             </div>
           </section>
 
-          <section className="bi-section bi-rise">
-            <h3>Inventory</h3>
+          <section className="bi-section bi-rise" id="editor-inventory">
+            <h3 className="hc-section-head">INVENTORY</h3>
             <p className="bi-section-sub">Stock changes are recorded in the inventory log with your name.</p>
             <div className="form-grid">
               <Field label="Stock quantity">
@@ -387,8 +423,8 @@ export default function ProductEditor({ product, categories, collections, cloudi
                 : <span className="badge badge-green">in stock</span>}
           </section>
 
-          <section className="bi-section bi-rise">
-            <h3>Categories &amp; collections</h3>
+          <section className="bi-section bi-rise" id="editor-collections">
+            <h3 className="hc-section-head">COLLECTIONS</h3>
             <p className="bi-section-sub">Where this timepiece appears in the shop.</p>
             <Field label="Collection">
               <select className="select" value={f.collectionSlug || ''} onChange={(e) => set('collectionSlug', e.target.value)}>
@@ -415,8 +451,8 @@ export default function ProductEditor({ product, categories, collections, cloudi
             </Field>
           </section>
 
-          <section className="bi-section bi-rise">
-            <h3>Publication</h3>
+          <section className="bi-section bi-rise" id="editor-publishing">
+            <h3 className="hc-section-head">PUBLISHING</h3>
             <p className="bi-section-sub">Draft products are hidden from the storefront; published ones are live.</p>
             <Field label="Status">
               <select className="select" value={f.status} onChange={(e) => set('status', e.target.value)}>
@@ -437,8 +473,8 @@ export default function ProductEditor({ product, categories, collections, cloudi
             </div>
           </section>
 
-          <section className="bi-section bi-rise">
-            <h3>SEO</h3>
+          <section className="bi-section bi-rise" id="editor-seo">
+            <h3 className="hc-section-head">SEO</h3>
             <p className="bi-section-sub">How this product appears in search results.</p>
             <Field label="SEO title">
               <input className="input" value={f.seoTitle || ''} maxLength={120}

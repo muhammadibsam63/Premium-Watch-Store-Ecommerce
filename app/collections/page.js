@@ -30,14 +30,14 @@ export default async function CollectionsPage() {
       <section className="lx-section">
         <div className="container-wide">
           {collections.length ? (
-            <div className="collection-grid">
+            <div className="fc-col-grid">
               {collections.map((c, i) => {
                 const inCollection = products.filter((p) => p.collectionSlug === c.slug);
                 const count = inCollection.length;
                 const fromPrice = count ? Math.min(...inCollection.map((p) => productPrice(p))) : null;
                 return (
                   <Reveal key={c.slug} delay={i * 0.07}>
-                    <Link href={`/collections/${c.slug}`} className="collection-card" style={{ height: '100%', minHeight: 300 }}>
+                    <Link href={`/collections/${c.slug}`} className="collection-card">
                       {c.image && <img src={c.image} alt={c.name} loading="lazy" />}
                       <span className="lx-card-index" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
                       <div className="cc-body">

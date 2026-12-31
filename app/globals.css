@@ -604,3 +604,6 @@ main:focus{outline:none}
 .footer-grid>*{min-width:0}
 .footer-direct a,.footer-brand-line,.footer-news-note{overflow-wrap:anywhere}
 .footer-assurances span{max-width:100%}
+
+@import '../styles/flagship-commerce.css';
+@import '../styles/flagship-admin.css';

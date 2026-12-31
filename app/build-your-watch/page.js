@@ -25,7 +25,7 @@ export default function BuildYourWatchPage() {
             then save your configuration or add it to your bag.
           </p>
           <div className="lx-hero-meta">
-            <div><b>Guided</b><span>Step-by-Step Journey</span></div>
+            <div><b>01–06</b><span>Case · Dial · Strap · Movement · Details · Review</span></div>
             <div><b>Live</b><span>Server Pricing</span></div>
             <div><b>Hand</b><span>Assembled to Order</span></div>
           </div>

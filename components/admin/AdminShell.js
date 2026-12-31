@@ -170,7 +170,7 @@ export default function AdminShell({ user, perms, bellCount, children }) {
   };
   const current = NAV.flatMap(([group, items]) => items.map((i) => [...i, group])).find(([, href]) => isActive(href));
   const title = current?.[0] || 'Admin';
-  const group = current?.[4] || 'AUREVÉ Admin';
+  const group = current?.[4] || 'HOUSE CONSOLE';
   const roleLabel = ROLE_LABELS[user.role] || String(user.role).replace(/_/g, ' ');
   const initials = String(user.name || 'A').split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 
@@ -204,7 +204,7 @@ export default function AdminShell({ user, perms, bellCount, children }) {
       <aside className={`admin-side${open ? ' open' : ''}`} aria-label="Admin navigation">
         <div className="adm-brand">
           <p className="adm-word">AUREVÉ</p>
-          <p className="adm-sub">Timeless by Design</p>
+          <p className="adm-sub adm-house">HOUSE CONSOLE</p>
           <span className="adm-console"><i />Live Store</span>
         </div>
         <nav className="admin-nav" onMouseLeave={() => setTip(null)}>

@@ -5,7 +5,7 @@ import { ArrowRight, ArrowLeft, ChevronDown, ShieldCheck, Truck, RotateCcw } fro
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Magnetic } from './Motion';
-import { resolveHeroSlides } from '@/lib/heroSlides';
+import { resolveHeroSlides, isManagedSlide } from '@/lib/heroSlides';
 
 /* ── Flagship hero — three editorial slides ──────────────────────────────
    Photography is curated for FULL-WATCH visibility: in each source frame
@@ -19,13 +19,42 @@ import { resolveHeroSlides } from '@/lib/heroSlides';
    copy in lib/heroSlides.js renders unchanged. Legacy hero banners
    still contribute CTA href, and image only for verified frames. */
 const DURATION = 7000;
+/* Flagship scene copy (house defaults). When Hero Slides are saved in
+   Admin (managed slides) they render verbatim; only the unmanaged
+   house presentation takes this copy. Imagery stays the verified
+   full-watch frames from lib/heroSlides (contain, never cropped). */
+const SCENES = [
+  {
+    kicker: '01 — The Emerald Collection', name: 'EMERALD ROYAL',
+    lines: ['TIME IS YOUR', 'SIGNATURE.'],
+    copy: 'Deep emerald dials, champagne gold and cases finished by hand — the definitive AUREVÉ expression, composed to be kept.',
+    cta: ['EXPLORE THE COLLECTION', '/collections/emerald-royal'],
+    cta2: ['DISCOVER OUR CRAFT', '/craftsmanship'],
+  },
+  {
+    kicker: '02 — Skeleton Royale', name: 'SKELETON ROYALE',
+    lines: ['MECHANICS,', 'REFINED.'],
+    copy: 'Skeletonised movements in numbered small runs — every gear, bridge and jewel left honestly in view.',
+    cta: ['EXPLORE LIMITED EDITIONS', '/collections/limited-editions'],
+    cta2: ['INSIDE THE ATELIER', '/craftsmanship'],
+  },
+  {
+    kicker: '03 — Build Your Watch', name: 'BUILD YOUR WATCH',
+    lines: ['CRAFTED FOR', 'YOUR TIME.'],
+    copy: 'Model, case, dial, strap and movement — composed by you in eleven steps, then built to order by our atelier.',
+    cta: ['START BUILDING', '/build-your-watch'],
+    cta2: ['EXPLORE THE COLLECTION', '/shop'],
+  },
+];
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export default function Hero({ slides }) {
   /* Managed slides come from the Hero Slides admin (Banner placement
      'hero' via lib/data getHeroSlides); with none saved this is the
      identical house copy. See lib/heroSlides.js. */
-  const list = resolveHeroSlides(slides);
+  const managed = Array.isArray(slides) && slides.some(isManagedSlide);
+  const list = resolveHeroSlides(slides).map((s, i) =>
+    managed ? s : { ...s, ...SCENES[i % SCENES.length], image: s.image, alt: s.alt });
   const [idx, setIdx] = useState(0);
   const [paused, setPaused] = useState(false);
   const root = useRef(null);
@@ -74,6 +103,28 @@ export default function Hero({ slides }) {
     return () => ctx.revert();
   }, [idx]);
 
+  /* Desktop cursor parallax — watch layer only, transform-only,
+     rAF-throttled, fine pointers only, off for reduced motion. */
+  const rafRef = useRef(0);
+  const onPointer = (e) => {
+    if (e.pointerType && e.pointerType !== 'mouse') return;
+    if (reduced() || !window.matchMedia('(pointer: fine)').matches) return;
+    const el = root.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const x = ((e.clientX - r.left) / r.width - 0.5) * 2;
+    const y = ((e.clientY - r.top) / r.height - 0.5) * 2;
+    cancelAnimationFrame(rafRef.current);
+    rafRef.current = requestAnimationFrame(() => {
+      el.style.setProperty('--hero-px', x.toFixed(3));
+      el.style.setProperty('--hero-py', y.toFixed(3));
+    });
+  };
+  const resetPointer = () => {
+    cancelAnimationFrame(rafRef.current);
+    root.current?.style.setProperty('--hero-px', '0');
+    root.current?.style.setProperty('--hero-py', '0');
+  };
   const onKey = (e) => {
     if (e.key === 'ArrowRight') { e.preventDefault(); go(idx + 1); }
     if (e.key === 'ArrowLeft') { e.preventDefault(); go(idx - 1); }
@@ -81,10 +132,11 @@ export default function Hero({ slides }) {
 
   return (
     <section
-      className="ux-hero"
+      className={`ux-hero scene-${idx + 1}`}
       ref={root}
       onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
+      onMouseLeave={() => { setPaused(false); resetPointer(); }}
+      onPointerMove={onPointer}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
       onKeyDown={onKey}
@@ -94,6 +146,12 @@ export default function Hero({ slides }) {
       <span className="ux-hero-aura" aria-hidden="true" />
       <span className="ux-hero-grain" aria-hidden="true" />
       <span className="ux-hero-ring" aria-hidden="true" />
+      <span className="ux-hero-orbit orbit-a" aria-hidden="true" />
+      <span className="ux-hero-orbit orbit-b" aria-hidden="true" />
+      <span className="ux-hero-tech tech-tl" aria-hidden="true">AUREVÉ® ATELIER — {String(idx + 1).padStart(2, '0')} / {String(list.length).padStart(2, '0')}</span>
+      <span className="ux-hero-tech tech-br" aria-hidden="true">{slide.name} · HAND FINISHED</span>
+      <span className="ux-hero-cross cross-a" aria-hidden="true" />
+      <span className="ux-hero-cross cross-b" aria-hidden="true" />
       <span className="ux-hero-ghost" aria-hidden="true">{String(idx + 1).padStart(2, '0')}</span>
       <span className="ux-hero-rail" aria-hidden="true">AUREVÉ® — EMERALD ROYAL ATELIER</span>
       <div className="container-wide ux-hero-inner">
@@ -113,7 +171,7 @@ export default function Hero({ slides }) {
           </div>
           <div className="ux-hero-trust ux-hero-fade">
             <span><ShieldCheck size={15} /> 2-Year Warranty</span>
-            <span><Truck size={15} /> Insured Delivery Across Pakistan</span>
+            <span><Truck size={15} /> Insured Delivery</span>
             <span><RotateCcw size={15} /> 14-Day Returns</span>
           </div>
         </div>
@@ -123,7 +181,7 @@ export default function Hero({ slides }) {
         <div className="ux-hero-stage" aria-hidden="false">
           <span className="ux-hero-arch" aria-hidden="true" />
           <span className="ux-hero-halo" aria-hidden="true" />
-          <div className="ux-hero-watch">
+          <div className="ux-hero-watch ux-hero-parallax">
             {list.map((s, i) => (
               <img
                 key={`${i}-${s.image}`}

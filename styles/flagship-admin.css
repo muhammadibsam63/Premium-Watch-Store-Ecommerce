@@ -1,0 +1,123 @@
+/* flagship-admin — HOUSE CONSOLE elevation (Worker C).
+   Loaded from app/admin/layout.js after luxury-command.css (and imported
+   from app/globals.css per brief; the layout import is the effective one
+   because a trailing @import in globals is not honoured by browsers).
+   Palette: forest / emerald / champagne / ivory. Restrained radius,
+   hairlines. Native cursor only — no custom cursor anywhere. */
+
+/* ── House Console branding ── */
+.admin-shell .adm-brand .adm-house,
+.admin-login .adm-house{
+  letter-spacing:.38em;text-transform:uppercase;color:#DEC78E;
+  font-size:.68rem;font-weight:800;margin-top:.35rem}
+.admin-shell .adm-brand{border-bottom:1px solid rgba(201,168,92,.22)}
+.admin-shell .adm-nav-group h5{
+  letter-spacing:.3em;font-size:.64rem;color:rgba(222,199,142,.55)}
+/* Champagne active indicator (reinforced) + hairline rows */
+.admin-shell .admin-nav a{border-radius:6px}
+.admin-shell .admin-nav a.active{
+  box-shadow:inset 2px 0 0 #C9A85C}
+.admin-shell .adm-topbar{border-bottom:1px solid rgba(7,59,46,.12)}
+.admin-shell .card,.admin-shell section.card{border-radius:10px}
+
+/* ── Analytics: editorial emerald/champagne charts ── */
+.hc-eyebrow{margin:0 0 .3rem;font-size:.64rem;font-weight:800;
+  letter-spacing:.3em;text-transform:uppercase;color:#8a6d2f}
+.hc-chart-head{display:flex;justify-content:space-between;align-items:flex-end;
+  gap:1rem;flex-wrap:wrap;margin-bottom:1rem}
+.hc-collecting{color:#8a6d2f;font-size:1.35rem;letter-spacing:.02em}
+.hc-bars{display:flex;align-items:flex-end;gap:3px;height:190px;
+  padding-top:1.6rem;border-bottom:1px solid rgba(7,59,46,.18)}
+.hc-bars.is-short{height:140px}
+.hc-bar-col{position:relative;flex:1 1 0;min-width:0;height:100%;
+  display:flex;align-items:flex-end;justify-content:center;gap:2px;
+  outline:none}
+.hc-bar-revenue,.hc-bar-orders,.hc-bar-customers{
+  display:block;width:min(16px,55%);border-radius:3px 3px 0 0;
+  transition:filter .2s}
+.hc-bar-revenue{background:linear-gradient(180deg,#0E6B4F,#073B2E)}
+.hc-bar-orders{background:linear-gradient(180deg,#E8CE91,#C9A85C);width:min(7px,25%)}
+.hc-bar-customers{background:linear-gradient(180deg,#12805F,#0A4A38);width:min(18px,60%)}
+.hc-bar-col:hover .hc-bar-revenue,.hc-bar-col:focus-visible .hc-bar-revenue,
+.hc-bar-col:hover .hc-bar-orders,.hc-bar-col:focus-visible .hc-bar-orders,
+.hc-bar-col:hover .hc-bar-customers,.hc-bar-col:focus-visible .hc-bar-customers{
+  filter:brightness(1.18)}
+.hc-bar-label{position:absolute;left:50%;bottom:-1.45rem;transform:translateX(-50%) rotate(-38deg);
+  transform-origin:top left;white-space:nowrap;font-size:.62rem;color:#6b6a5e;
+  letter-spacing:.04em;pointer-events:none}
+.hc-chart-card{padding-bottom:2.6rem}
+.hc-legend{display:flex;align-items:center;gap:.45rem;margin:2rem 0 0;
+  font-size:.75rem;color:#6b6a5e}
+.hc-swatch{display:inline-block;width:12px;height:12px;border-radius:3px;margin-left:.8rem}
+.hc-swatch:first-child{margin-left:0}
+.hc-swatch.is-revenue{background:#0E6B4F}
+.hc-swatch.is-orders{background:#C9A85C}
+/* Premium tooltip (hover + keyboard focus) */
+.hc-bar-col::after,.hc-col-row::after{
+  content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 10px);
+  transform:translate(-50%,4px);z-index:30;pointer-events:none;
+  padding:.5rem .7rem;border-radius:7px;white-space:nowrap;
+  font-size:.74rem;font-weight:650;color:#F1E8D6;
+  background:linear-gradient(165deg,#073B2E,#031C16);
+  border:1px solid rgba(201,168,92,.55);
+  box-shadow:0 16px 32px -14px rgba(3,28,22,.65);
+  opacity:0;transition:opacity .18s,transform .18s}
+.hc-bar-col:hover::after,.hc-bar-col:focus-visible::after,
+.hc-col-row:hover::after,.hc-col-row:focus-visible::after{
+  opacity:1;transform:translate(-50%,0)}
+.hc-col-row{position:relative;margin-bottom:14px;outline:none}
+.hc-col-row::after{left:auto;right:0;transform:translate(0,4px)}
+.hc-col-row:hover::after,.hc-col-row:focus-visible::after{transform:translate(0,0)}
+.hc-col-name{font-weight:700;text-transform:capitalize}
+.hc-fill{background:linear-gradient(90deg,#073B2E,#12805F 70%,#C9A85C)}
+
+/* ── Products table: sale badge, separated actions, no h-scroll ── */
+.hc-sale-badge{display:inline-block;padding:.08rem .4rem;border-radius:4px;
+  font-size:.6rem;font-weight:850;letter-spacing:.14em;color:#7a5410;
+  background:rgba(201,168,92,.22);border:1px solid rgba(201,168,92,.55);
+  vertical-align:1px}
+.hc-sold{font-weight:750;color:#073B2E}
+.hc-action-sep{width:1px;align-self:stretch;margin:2px 1px;
+  background:rgba(7,59,46,.18);flex:none}
+.admin-shell .admB-table .admB-actions{gap:.2rem;flex-wrap:nowrap;justify-content:flex-end}
+.admin-shell .admB-table .admB-actions .admB-iconbtn{width:27px;height:27px;border-radius:7px}
+.admin-shell .admB-tablewrap{overflow-x:hidden}
+.admin-shell .admB-table td,.admin-shell .admB-table th{padding-inline:.5rem}
+
+/* ── Users badges: uppercase house labels ── */
+.admin-shell .admB-badge{letter-spacing:.1em;font-size:.66rem;font-weight:800;
+  text-transform:uppercase;border-radius:5px}
+
+/* ── Product editor: section index, heads, media drop zone ── */
+.hc-editor-index{display:flex;gap:.4rem;flex-wrap:wrap;margin:0 0 18px;
+  padding:.55rem .7rem;border:1px solid rgba(7,59,46,.14);border-radius:9px;
+  background:linear-gradient(180deg,rgba(201,168,92,.1),rgba(201,168,92,.03))}
+.hc-editor-index a{padding:.34rem .65rem;border-radius:6px;font-size:.68rem;
+  font-weight:800;letter-spacing:.16em;color:#073B2E;text-decoration:none;
+  border:1px solid transparent;transition:all .2s}
+.hc-editor-index a:hover{border-color:rgba(201,168,92,.6);
+  background:rgba(201,168,92,.14)}
+.hc-section-head{letter-spacing:.22em;font-size:.86rem;color:#073B2E;
+  padding-bottom:.55rem;border-bottom:1px solid rgba(201,168,92,.4)}
+.hc-dropzone{display:flex;align-items:center;gap:.7rem;margin:0 0 14px;
+  padding:1rem 1.1rem;border:1.5px dashed rgba(14,107,79,.45);border-radius:9px;
+  background:rgba(14,107,79,.045);color:#33544a;font-size:.85rem;
+  transition:all .2s}
+.hc-dropzone svg{color:#0E6B4F;flex:none}
+.hc-dropzone.is-active{border-color:#C9A85C;background:rgba(201,168,92,.14);
+  color:#073B2E}
+.bi-section{scroll-margin-top:96px}
+
+@media(max-width:760px){
+  .hc-bars{height:150px;gap:2px}
+  .hc-bar-label{display:none}
+  .hc-chart-card{padding-bottom:1.4rem}
+  .hc-legend{margin-top:.8rem}
+  .hc-bar-col::after{white-space:normal;width:max-content;max-width:70vw;text-align:center}
+}
+@media(prefers-reduced-motion:reduce){
+  .hc-bar-revenue,.hc-bar-orders,.hc-bar-customers,.hc-dropzone{transition:none}
+}
+
+.admin-shell .admB-table td .admB-cell-sub{font-size:.7rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.admin-shell .admB-price-cell{white-space:nowrap}

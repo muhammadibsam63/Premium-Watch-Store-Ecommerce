@@ -298,7 +298,7 @@ export default function DashboardClient({ userName, role }) {
       {/* ── Compact command hero ── */}
       <section className="cc-hero">
         <div className="cc-hero-main">
-          <p className="cc-eyebrow">Control Center · AUREVÉ Command Center</p>
+          <p className="cc-eyebrow">AUREVÉ · HOUSE CONSOLE — COMMAND CENTER</p>
           <h1>{greeting}, {firstName}.</h1>
           <p className="cc-statement">{statement}</p>
         </div>

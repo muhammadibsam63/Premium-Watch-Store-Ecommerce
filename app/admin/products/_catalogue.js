@@ -312,7 +312,23 @@ export default function CatalogueClient({ initialQ = '', initialStock = '', init
           onClick={() => duplicate(row)}>
           <Copy size={15} />
         </button>
-        <OverflowMenu items={menuItems(row)} label={`More actions for ${row.name}`} disabled={rowBusy} />
+        <button type="button" className={`admB-iconbtn${row.featured ? ' is-on' : ''}`} disabled={rowBusy}
+          aria-label={row.featured ? `Remove ${row.name} from featured` : `Feature ${row.name}`}
+          aria-pressed={!!row.featured}
+          title={row.featured ? 'Remove from featured' : 'Feature product'}
+          onClick={() => quick(row, { featured: !row.featured },
+            row.featured ? `“${row.name}” unfeatured` : `“${row.name}” featured`)}>
+          <Star size={15} fill={row.featured ? 'currentColor' : 'none'} />
+        </button>
+        <button type="button" className="admB-iconbtn" disabled={rowBusy}
+          aria-label={row.status === 'published' ? `Unpublish ${row.name}` : `Publish ${row.name}`}
+          title={row.status === 'published' ? 'Unpublish to draft' : 'Publish product'}
+          onClick={() => quick(row, { status: row.status === 'published' ? 'draft' : 'published' },
+            row.status === 'published' ? `“${row.name}” unpublished (draft)` : `“${row.name}” published`)}>
+          {row.status === 'published' ? <EyeOff size={15} /> : <Eye size={15} />}
+        </button>
+        <span className="hc-action-sep" aria-hidden="true" />
+        <OverflowMenu items={menuItems(row)} label={`Archive or delete ${row.name}`} disabled={rowBusy} />
       </div>
     );
   }
@@ -355,8 +371,9 @@ export default function CatalogueClient({ initialQ = '', initialStock = '', init
         {fmtPKR(p.salePrice && p.salePrice < p.price ? p.salePrice : p.price)}
       </span>
       {p.salePrice && p.salePrice < p.price
-        ? <span className="admB-cell-sub" style={{ textDecoration: 'line-through' }}>{fmtPKR(p.price)}</span>
-        : null}
+        ? <span className="admB-cell-sub"><span className="hc-sale-badge">SALE</span>{' '}
+            <span style={{ textDecoration: 'line-through' }} title={fmtPKR(p.price)}>{fmtPKR(p.price).replace(/^PKR\s*/, '')}</span></span>
+        : <span className="admB-cell-sub">regular price</span>}
     </>
   );
 
@@ -559,11 +576,11 @@ export default function CatalogueClient({ initialQ = '', initialStock = '', init
             <div className="admB-tablewrap is-desktop">
               <table className="admB-table">
                 <colgroup>
-                  <col style={{ width: '3.5%' }} /><col style={{ width: '7.5%' }} />
-                  <col style={{ width: '19.5%' }} /><col style={{ width: '10%' }} />
-                  <col style={{ width: '12.5%' }} /><col style={{ width: '11%' }} />
-                  <col style={{ width: '11%' }} /><col style={{ width: '10.5%' }} />
-                  <col style={{ width: '14%' }} />
+                  <col style={{ width: '3%' }} /><col style={{ width: '6%' }} />
+                  <col style={{ width: '18%' }} /><col style={{ width: '11%' }} />
+                  <col style={{ width: '11.5%' }} /><col style={{ width: '8%' }} />
+                  <col style={{ width: '5.5%' }} /><col style={{ width: '9.5%' }} />
+                  <col style={{ width: '10.5%' }} /><col style={{ width: '17%' }} />
                 </colgroup>
                 <thead><tr>
                   <th>
@@ -572,8 +589,8 @@ export default function CatalogueClient({ initialQ = '', initialStock = '', init
                       aria-label="Select all products on this page" />
                   </th>
                   <th aria-label="Image" />
-                  <th>Product</th><th>SKU</th><th>Collection</th><th>Price</th>
-                  <th>Stock</th><th>Status</th>
+                  <th>Product</th><th>Category</th><th>Price / Sale</th>
+                  <th>Stock</th><th>Sold</th><th>Status</th><th>Updated</th>
                   <th style={{ textAlign: 'right' }}>Actions</th>
                 </tr></thead>
                 <tbody>
@@ -588,16 +605,17 @@ export default function CatalogueClient({ initialQ = '', initialStock = '', init
                       <td>
                         <button type="button" className="admB-namebtn" onClick={() => openDrawer(p)}
                           aria-label={`Quick view ${p.name}`}>{p.name}</button>
-                        <span className="admB-cell-sub">
-                          {p.slug}{p.featured ? ' · ★ featured' : ''}
+                        <span className="admB-cell-sub" title={`${p.sku} · ${collectionName(p.collectionSlug)}`}>
+                          {p.sku} · {collectionName(p.collectionSlug)}{p.featured ? ' · ★ featured' : ''}
                         </span>
                       </td>
-                      <td><span className="admB-ellipsis" title={p.sku}>{p.sku}</span></td>
-                      <td><span className="admB-ellipsis" title={collectionName(p.collectionSlug)}>
-                        {collectionName(p.collectionSlug)}</span></td>
+                      <td><span className="admB-ellipsis" title={categoryNames(p.categorySlugs)}>
+                        {categoryNames(p.categorySlugs)}</span></td>
                       <td>{priceCell(p)}</td>
                       <td><StockCell row={p} onSaved={patchRow} compact /></td>
+                      <td><span className="hc-sold">{p.soldQty ?? 0}</span></td>
                       <td><StatusPill status={p.status} /></td>
+                      <td><span className="admB-ellipsis">{fmtDay(p.updatedAt)}</span></td>
                       <td>{rowActions(p)}</td>
                     </tr>
                   ))}
@@ -612,8 +630,9 @@ export default function CatalogueClient({ initialQ = '', initialStock = '', init
                   {thumb(p, 62)}
                   <div className="admB-mcard-main">
                     <button type="button" className="admB-namebtn" onClick={() => openDrawer(p)}>{p.name}</button>
-                    <span className="admB-card-meta">{p.sku} · {collectionName(p.collectionSlug)}</span>
+                    <span className="admB-card-meta">{p.sku} · {categoryNames(p.categorySlugs)}</span>
                     <span>{priceCell(p)}</span>
+                    <span className="admB-card-meta">{p.soldQty ?? 0} sold · updated {fmtDay(p.updatedAt)}</span>
                     <span className="admB-card-meta">
                       Stock {p.stock ?? 0}
                       {p.stock <= 0 ? ' · out of stock' : p.stock <= (p.lowStockThreshold ?? 3) ? ' · low' : ''}

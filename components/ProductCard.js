@@ -110,7 +110,7 @@ export default function ProductCard({ product, rating }) {
           <Link href={`/product/${product.slug}`} aria-label={product.name}>
             {primary?.url && (
               <img className={`pc-img-main ${imgLoaded ? 'loaded' : ''}`} src={primary.url}
-                alt={primary.alt || product.name} loading="lazy" onLoad={() => setImgLoaded(true)}
+                alt={primary.alt || product.name} loading="lazy" decoding="async" onLoad={() => setImgLoaded(true)}
                 ref={(el) => { if (el && el.complete && el.naturalWidth > 0 && !imgLoaded) setImgLoaded(true); }} />
             )}
             {secondary && <img className="pc-img-alt" src={secondary.url} alt="" loading="lazy" aria-hidden="true" />}
@@ -140,6 +140,8 @@ export default function ProductCard({ product, rating }) {
           {collection && <span className="pc-col">{collection}</span>}
           <Link href={`/product/${product.slug}`} className="pc-name" title={product.name}>{product.name}</Link>
           {specLine && <span className="pc-meta" title={specLine}>{specLine}</span>}
+          {product.description && <span className="pc-desc">{product.description}</span>}
+          <span className="pc-extra">{[product.glass, product.waterResistance && `${product.waterResistance} water resistance`, product.warranty].filter(Boolean).join(' · ')}</span>
           {rating?.count > 0 && (
             <span className="stars" aria-label={`Rated ${rating.avg} of 5 from ${rating.count} approved reviews`}>
               {Array.from({ length: 5 }).map((_, i) => (

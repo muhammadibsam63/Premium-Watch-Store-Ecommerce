@@ -24,15 +24,15 @@ export function UserAvatar({ user, large = false }) {
   );
 }
 export function StatusBadge({ status }) {
-  if (status === 'deleted') return <span className="admB-badge is-grey">Deleted</span>;
-  if (status === 'pending') return <span className="admB-badge is-gold">Pending</span>;
-  if (status === 'suspended') return <span className="admB-badge is-red">Suspended</span>;
-  return <span className="admB-badge is-green">Active</span>;
+  if (status === 'deleted') return <span className="admB-badge is-grey">DELETED</span>;
+  if (status === 'pending') return <span className="admB-badge is-gold">PENDING</span>;
+  if (status === 'suspended') return <span className="admB-badge is-red">SUSPENDED</span>;
+  return <span className="admB-badge is-green">ACTIVE</span>;
 }
 export function VerifiedBadgeCell({ user }) {
-  if (user.emailVerified) return <span className="admB-badge is-green">✓ Verified</span>;
-  if (user.status === 'pending') return <span className="admB-badge is-gold">Pending</span>;
-  return <span className="admB-badge is-red">Not verified</span>;
+  if (user.emailVerified) return <span className="admB-badge is-green">✓ VERIFIED</span>;
+  if (user.status === 'pending') return <span className="admB-badge is-gold">PENDING</span>;
+  return <span className="admB-badge is-red">NOT VERIFIED</span>;
 }
 
 function relativeDay(d) {
@@ -453,11 +453,11 @@ export default function UsersClient() {
             <div className="admB-tablewrap is-desktop">
               <table className="admB-table">
                 <colgroup>
-                  <col style={{ width: '3.5%' }} /><col style={{ width: '21%' }} />
-                  <col style={{ width: '12%' }} /><col style={{ width: '12.5%' }} />
-                  <col style={{ width: '10.5%' }} /><col style={{ width: '12.5%' }} />
-                  <col style={{ width: '7.5%' }} /><col style={{ width: '11%' }} />
-                  <col style={{ width: '9.5%' }} />
+                  <col style={{ width: '3.5%' }} /><col style={{ width: '20%' }} />
+                  <col style={{ width: '14%' }} /><col style={{ width: '12%' }} />
+                  <col style={{ width: '10%' }} /><col style={{ width: '12%' }} />
+                  <col style={{ width: '7%' }} /><col style={{ width: '11.5%' }} />
+                  <col style={{ width: '10%' }} />
                 </colgroup>
                 <thead><tr>
                   <th>
@@ -466,8 +466,8 @@ export default function UsersClient() {
                       onChange={(e) => setSelected(e.target.checked
                         ? new Set(rows.map((r) => r._id)) : new Set())} />
                   </th>
-                  <th>Customer</th><th>Contact</th><th>Verification</th><th>Status</th>
-                  <th>Last active</th><th>Orders</th><th>Value</th>
+                  <th>Customer</th><th>Phone</th><th>Verification</th><th>Status</th>
+                  <th>Registered</th><th>Orders</th><th>Spend</th>
                   <th style={{ textAlign: 'right' }}>Action</th>
                 </tr></thead>
                 <tbody>
@@ -492,8 +492,8 @@ export default function UsersClient() {
                       <td><VerifiedBadgeCell user={u} /></td>
                       <td><StatusBadge status={u.status} /></td>
                       <td>
-                        <span className="admB-ellipsis">{relativeDay(u.lastLoginAt)}</span>
-                        {u.lastLoginAt && <span className="admB-cell-sub">{fmtDay(u.lastLoginAt)}</span>}
+                        <span className="admB-ellipsis">{fmtDay(u.createdAt)}</span>
+                        <span className="admB-cell-sub">active {relativeDay(u.lastLoginAt).toLowerCase()}</span>
                       </td>
                       <td><span className="ci-orders">{u.orderCount ?? 0}</span></td>
                       <td><span className="ci-value">{fmtPKR(u.totalSpent)}</span></td>
@@ -521,7 +521,7 @@ export default function UsersClient() {
                     <button type="button" className="admB-namebtn" onClick={() => openUser(u)}>{u.name}</button>
                     <span className="admB-card-meta">{u.email}{u.phone ? ` · ${u.phone}` : ''}</span>
                     <span className="admB-card-meta">
-                      {u.orderCount ?? 0} order(s) · {fmtPKR(u.totalSpent)} · active {relativeDay(u.lastLoginAt).toLowerCase()}
+                      {u.orderCount ?? 0} order(s) · {fmtPKR(u.totalSpent)} spend · registered {fmtDay(u.createdAt)}
                     </span>
                     <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                       <VerifiedBadgeCell user={u} />

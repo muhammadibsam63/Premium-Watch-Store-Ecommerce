@@ -17,13 +17,13 @@ export default async function Page({ searchParams }) {
   await connectDB();
   const evFilter = since ? { createdAt: { $gte: since } } : {};
   const [byType, topViewed, allOrders, coupons, customerCount, pendingCustomers, newCustomers, productCount,
-    bestSellers, lowStock, recentActivity] = await Promise.all([
+    bestSellers, lowStock, recentActivity, rangeCustomers, catalogue] = await Promise.all([
     AnalyticsEvent.aggregate([{ $match: evFilter }, { $group: { _id: '$type', count: { $sum: 1 } } }]),
     AnalyticsEvent.aggregate([
       { $match: { ...evFilter, type: 'product_view', productSlug: { $ne: null } } },
       { $group: { _id: '$productSlug', views: { $sum: 1 } } }, { $sort: { views: -1 } }, { $limit: 10 },
     ]),
-    Order.find(since ? { createdAt: { $gte: since } } : {}).select('total status couponCode createdAt').lean(),
+    Order.find(since ? { createdAt: { $gte: since } } : {}).select('total status couponCode createdAt items').lean(),
     Coupon.find().select('code usedCount type value active').sort({ usedCount: -1 }).lean(),
     User.countDocuments({ role: 'customer', status: { $ne: 'pending' } }),
       User.countDocuments({ role: 'customer', status: 'pending' }),
@@ -34,46 +34,98 @@ export default async function Page({ searchParams }) {
     Product.find({ $expr: { $lte: ['$stock', '$lowStockThreshold'] } })
       .sort({ stock: 1 }).limit(10).select('name slug sku stock lowStockThreshold').lean(),
     ActivityLog.find().sort({ createdAt: -1 }).limit(8).lean(),
+    User.find({ role: 'customer', status: { $ne: 'pending' }, ...(since ? { createdAt: { $gte: since } } : {}) })
+      .select('createdAt').lean(),
+    Product.find().select('slug name collectionSlug').lean(),
   ]);
   const orders = allOrders.filter((o) => !['cancelled', 'refunded'].includes(o.status));
   const distribution = ORDER_STATUSES
     .map((status) => ({ status, count: allOrders.filter((o) => o.status === status).length }))
     .filter((r) => r.count > 0);
   const maxDist = Math.max(1, ...distribution.map((r) => r.count));
-  const trend = [];
-  for (let i = 13; i >= 0; i--) {
-    const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - i);
-    trend.push({ day: d.toISOString().slice(0, 10), label: d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }), revenue: 0, orders: 0 });
-  }
-  const trendMap = new Map(trend.map((d) => [d.day, d]));
-  for (const o of orders) {
-    const row = trendMap.get(new Date(o.createdAt).toISOString().slice(0, 10));
-    if (row) { row.revenue += o.total || 0; row.orders++; }
-  }
-  const maxTrend = Math.max(1, ...trend.map((d) => d.revenue));
   const events = Object.fromEntries(byType.map((r) => [r._id, r.count]));
-  const views = events.product_view || events.page_view || 0;
+  const views = events.product_view || 0;
   const revenue = orders.reduce((s, o) => s + (o.total || 0), 0);
   const names = topViewed.length ? await Product.find({ slug: { $in: topViewed.map((t) => t._id) } }).select('slug name').lean() : [];
   const nameMap = Object.fromEntries(names.map((p) => [p.slug, p.name]));
   const funnel = [
-    ['Product / page views', views],
+    ['Product views', views],
     ['Added to cart', events.add_to_cart || 0],
     ['Checkout started', events.checkout_start || 0],
     ['Orders completed', events.order_complete || 0],
   ];
   const maxFunnel = Math.max(1, ...funnel.map(([, v]) => v));
-  const conversion = views ? ((events.order_complete || 0) / views * 100) : 0;
+  /* Conversion is shown ONLY from genuinely collected events:
+     product_view (ProductDetail) and order_complete (checkout, server).
+     With no views, or orders that predate event capture, the honest
+     state is "collecting data" — never an invented percentage. */
+  const orderEvents = events.order_complete || 0;
+  const conversionReady = views > 0 && (orderEvents > 0 || orders.length === 0);
+  const conversion = conversionReady ? (orderEvents / views * 100) : null;
+
+  /* Range-aware buckets: daily for 7/30, weekly for 90, monthly for all. */
+  const bucketMs = range === 'all' ? null : range === '90' ? 7 * 86400000 : 86400000;
+  const bucketOf = (d) => {
+    const x = new Date(d);
+    if (!bucketMs) return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}`;
+    const start = since ? since.getTime() : 0;
+    return String(Math.floor((x.getTime() - start) / bucketMs));
+  };
+  const bucketLabel = (key) => {
+    if (!bucketMs) {
+      const [y, m] = key.split('-');
+      return new Date(Number(y), Number(m) - 1, 1).toLocaleDateString('en-GB', { month: 'short', year: '2-digit' });
+    }
+    const d = new Date(since.getTime() + Number(key) * bucketMs);
+    return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
+  };
+  const bucketMap = new Map();
+  const bucket = (d) => {
+    const k = bucketOf(d);
+    if (!bucketMap.has(k)) bucketMap.set(k, { key: k, label: bucketLabel(k), revenue: 0, orders: 0, customers: 0 });
+    return bucketMap.get(k);
+  };
+  if (bucketMs && since) {
+    const n = Math.ceil((Date.now() - since.getTime()) / bucketMs);
+    for (let i = 0; i < n; i++) bucket(new Date(since.getTime() + i * bucketMs));
+  }
+  for (const o of orders) { const b = bucket(o.createdAt); b.revenue += o.total || 0; b.orders++; }
+  for (const c of rangeCustomers) bucket(c.createdAt).customers++;
+  const series = [...bucketMap.values()].sort((a, b) => (bucketMs ? Number(a.key) - Number(b.key) : a.key.localeCompare(b.key)));
+  const maxSeriesRevenue = Math.max(1, ...series.map((d) => d.revenue));
+  const maxSeriesOrders = Math.max(1, ...series.map((d) => d.orders));
+  const maxSeriesCustomers = Math.max(1, ...series.map((d) => d.customers));
+  let cumulativeCustomers = customerCount - newCustomers;
+  for (const d of series) { cumulativeCustomers += d.customers; d.cumulative = cumulativeCustomers; }
+
+  /* Top products + collection performance from real order lines. */
+  const slugInfo = Object.fromEntries(catalogue.map((p) => [p.slug, p]));
+  const productAgg = new Map(); const collectionAgg = new Map();
+  for (const o of orders) for (const it of o.items || []) {
+    const qty = it.qty || 0; const rev = (it.unitPrice || 0) * qty;
+    const key = it.slug || it.name || 'unknown';
+    const pa = productAgg.get(key) || { slug: key, name: it.name || slugInfo[key]?.name || key, qty: 0, revenue: 0 };
+    pa.qty += qty; pa.revenue += rev; productAgg.set(key, pa);
+    const col = slugInfo[key]?.collectionSlug || 'Unassigned';
+    const ca = collectionAgg.get(col) || { collection: col, qty: 0, revenue: 0, orders: new Set() };
+    ca.qty += qty; ca.revenue += rev; ca.orders.add(String(o._id)); collectionAgg.set(col, ca);
+  }
+  const viewsBySlug = Object.fromEntries(topViewed.map((v) => [v._id, v.views]));
+  const topProducts = [...productAgg.values()].sort((a, b) => b.revenue - a.revenue).slice(0, 8);
+  const collectionPerf = [...collectionAgg.values()]
+    .map((c) => ({ ...c, orderCount: c.orders.size }))
+    .sort((a, b) => b.revenue - a.revenue);
+  const maxCollectionRevenue = Math.max(1, ...collectionPerf.map((c) => c.revenue));
 
   return (
     <div>
-      <PageHead eyebrow="Reports & Analytics" title="Analytics" sub="Real tracked events and orders. If a counter is zero, no such event has been recorded in this period.">
+      <PageHead eyebrow="HOUSE CONSOLE · Reports & Analytics" title="Analytics" sub="Real tracked events and orders. If a counter is zero, no such event has been recorded in this period.">
         <RangeTabs range={range} base="/admin/analytics" />
         <CsvButton filename={`aureve-analytics-${range}.csv`} rows={[
           ['metric', 'value'],
           ['range', range], ['views', views], ['add_to_cart', events.add_to_cart || 0],
           ['checkout_start', events.checkout_start || 0], ['order_complete', events.order_complete || 0],
-          ['conversion_pct', conversion.toFixed(2)], ['revenue', revenue], ['orders', orders.length],
+          ['conversion_pct', conversion == null ? 'collecting data' : conversion.toFixed(2)], ['revenue', revenue], ['orders', orders.length],
           ['aov', orders.length ? Math.round(revenue / orders.length) : 0],
           [], ['top_viewed_product', 'views'],
           ...topViewed.map((t) => [nameMap[t._id] || t._id, t.views]),
@@ -84,7 +136,15 @@ export default async function Page({ searchParams }) {
 
       <div className="stat-grid" style={{ marginBottom: 18 }}>
         <div className="stat-card"><p className="muted">Views</p><h2>{views}</h2></div>
-        <div className="stat-card"><p className="muted">Conversion (view → order)</p><h2>{conversion.toFixed(2)}%</h2></div>
+        <div className="stat-card"><p className="muted">Conversion (product view → order)</p>
+          {conversion == null
+            ? <><h2 className="hc-collecting">Collecting data</h2>
+                <p className="muted" style={{ fontSize: 12 }}>{views === 0
+                  ? 'No product-view events recorded in this period yet.'
+                  : 'Orders exist but no order-complete events were captured in this period, so no rate is shown.'}</p></>
+            : <><h2>{conversion.toFixed(2)}%</h2>
+                <p className="muted" style={{ fontSize: 12 }}>{orderEvents} order-complete event(s) ÷ {views} product views, both tracked live.</p></>}
+        </div>
         <div className="stat-card"><p className="muted">Revenue</p><h2>{fmtPKR(revenue)}</h2></div>
         <div className="stat-card"><p className="muted">Orders</p><h2>{orders.length}</h2></div>
         <div className="stat-card"><p className="muted">Average order value</p><h2>{orders.length ? fmtPKR(Math.round(revenue / orders.length)) : '—'}</h2></div>
@@ -94,19 +154,75 @@ export default async function Page({ searchParams }) {
         <div className="stat-card"><p className="muted">All orders (incl. cancelled)</p><h2>{allOrders.length}</h2><p className="muted" style={{ fontSize: 12 }}>{allOrders.length - orders.length} cancelled/refunded</p></div>
       </div>
 
-      <section className="card" style={{ marginBottom: 18 }}>
-        <h3 style={{ marginTop: 0 }}>Sales trend — last 14 days</h3>
-        {!orders.length && <p className="muted">No valid orders in this period yet, so the trend is empty.</p>}
-        <div className="adm-trend" role="img" aria-label="Revenue by day, last 14 days">
-          {trend.map((d) => (
-            <div key={d.day} className="adm-trend-col" title={`${d.label}: ${fmtPKR(d.revenue)} · ${d.orders} order(s)`}>
-              <span className="adm-trend-val">{d.revenue ? `${Math.round(d.revenue / 1000)}k` : ''}</span>
-              <span className="adm-trend-bar" style={{ height: `${Math.max(3, (d.revenue / maxTrend) * 100)}%` }} />
-              <span className="adm-trend-label">{d.label}</span>
-            </div>
-          ))}
+      <section className="card hc-chart-card" style={{ marginBottom: 18 }}>
+        <div className="hc-chart-head">
+          <div>
+            <p className="hc-eyebrow">Revenue · Orders</p>
+            <h3 style={{ margin: 0 }}>House performance</h3>
+          </div>
+          <p className="muted" style={{ fontSize: 12.5, margin: 0 }}>
+            {range === 'all' ? 'Monthly, all time' : range === '90' ? 'Weekly, last 90 days' : `Daily, last ${range} days`}
+            {' '}· valid orders only (cancelled/refunded excluded)
+          </p>
         </div>
+        {!orders.length
+          ? <Empty text="No valid orders in this period yet — the chart will draw itself from real orders." />
+          : (
+            <div className="hc-bars" role="img" aria-label="Revenue and orders over the selected period">
+              {series.map((d) => (
+                <div key={d.key} className="hc-bar-col" tabIndex={0}
+                  data-tip={`${d.label} — ${fmtPKR(d.revenue)} · ${d.orders} order(s) · ${d.customers} new customer(s)`}>
+                  <span className="hc-bar-orders" style={{ height: `${Math.max(2, (d.orders / maxSeriesOrders) * 55)}%` }} />
+                  <span className="hc-bar-revenue" style={{ height: `${Math.max(2, (d.revenue / maxSeriesRevenue) * 100)}%` }} />
+                  <span className="hc-bar-label">{d.label}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        <p className="hc-legend"><span className="hc-swatch is-revenue" /> Revenue
+          <span className="hc-swatch is-orders" /> Orders (scaled to its own peak)</p>
       </section>
+
+      <div className="grid-2" style={{ alignItems: 'start', marginBottom: 18 }}>
+        <section className="card hc-chart-card">
+          <p className="hc-eyebrow">Customers</p>
+          <h3 style={{ marginTop: 0 }}>Customer growth</h3>
+          {!rangeCustomers.length
+            ? <Empty text="No new verified customers registered in this period." />
+            : (
+              <div className="hc-bars is-short" role="img" aria-label="New customers over the selected period">
+                {series.map((d) => (
+                  <div key={d.key} className="hc-bar-col" tabIndex={0}
+                    data-tip={`${d.label} — ${d.customers} new · ${d.cumulative} total verified customers`}>
+                    <span className="hc-bar-customers" style={{ height: `${Math.max(2, (d.customers / maxSeriesCustomers) * 100)}%` }} />
+                    <span className="hc-bar-label">{d.label}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          <p className="muted" style={{ fontSize: 12.5 }}>
+            {newCustomers} joined in this period · {customerCount} verified customers in total
+            {pendingCustomers ? ` · ${pendingCustomers} pending verification (excluded)` : ''}
+          </p>
+        </section>
+        <section className="card hc-chart-card">
+          <p className="hc-eyebrow">Collections</p>
+          <h3 style={{ marginTop: 0 }}>Collection performance</h3>
+          {!collectionPerf.length
+            ? <Empty text="No order lines in this period, so no collection has revenue yet." />
+            : collectionPerf.map((c) => (
+              <div key={c.collection} className="hc-col-row" tabIndex={0}
+                data-tip={`${c.collection} — ${fmtPKR(c.revenue)} · ${c.qty} piece(s) · ${c.orderCount} order(s)`}>
+                <div className="flex" style={{ justifyContent: 'space-between', gap: 12 }}>
+                  <span className="hc-col-name">{c.collection}</span>
+                  <strong>{fmtPKR(c.revenue)}</strong>
+                </div>
+                <div className="adm-bar-track"><div className="adm-bar-fill hc-fill" style={{ width: `${Math.max(2, (c.revenue / maxCollectionRevenue) * 100)}%` }} /></div>
+                <p className="muted" style={{ fontSize: 12, margin: '4px 0 0' }}>{c.qty} piece(s) · {c.orderCount} order(s) in this period</p>
+              </div>
+            ))}
+        </section>
+      </div>
 
       <div className="grid-2" style={{ alignItems: 'start', marginBottom: 18 }}>
         <section className="card">
@@ -121,16 +237,17 @@ export default async function Page({ searchParams }) {
           ))}
         </section>
         <section className="card">
-          <h3 style={{ marginTop: 0 }}>Best sellers</h3>
-          {!bestSellers.length ? <Empty text="No products have sold yet." /> : (
+          <h3 style={{ marginTop: 0 }}>Top products — this period</h3>
+          {!topProducts.length ? <Empty text="No products sold in this period yet." /> : (
             <div className="table-wrap"><table className="tbl">
-              <thead><tr><th>Product</th><th>Sold</th><th>Price</th><th>Stock</th></tr></thead>
-              <tbody>{ser(bestSellers).map((p) => (
-                <tr key={p._id}><td>{p.name}</td><td>{p.soldCount}</td>
-                  <td>{fmtPKR(p.salePrice || p.price)}</td><td>{p.stock}</td></tr>))}
+              <thead><tr><th>Product</th><th>Sold</th><th>Revenue</th><th>Views</th></tr></thead>
+              <tbody>{topProducts.map((p) => (
+                <tr key={p.slug}><td>{p.name}</td><td>{p.qty}</td>
+                  <td>{fmtPKR(p.revenue)}</td><td>{viewsBySlug[p.slug] ?? '—'}</td></tr>))}
               </tbody>
             </table></div>
           )}
+          <p className="muted" style={{ fontSize: 12 }}>Sold and revenue come from real order lines in the selected period; views are tracked product-view events.</p>
         </section>
       </div>
 
@@ -178,6 +295,9 @@ export default async function Page({ searchParams }) {
               </div>
             </div>
           ))}
+          {views === 0 && orderEvents === 0 && (
+            <p className="muted" style={{ fontSize: 13 }}>Collecting data — product views, cart adds, checkout starts and completed orders are tracked live; this funnel fills as shoppers use the store.</p>
+          )}
           {Object.keys(events).length > 0 && (
             <p className="muted" style={{ fontSize: 13 }}>All event types: {Object.entries(events).map(([k, v]) => `${k} (${v})`).join(' · ')}</p>
           )}

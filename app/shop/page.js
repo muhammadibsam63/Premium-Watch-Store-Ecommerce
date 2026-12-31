@@ -20,14 +20,14 @@ export default async function ShopPage({ searchParams }) {
           <nav className="lx-crumbs on-dark" aria-label="Breadcrumb">
             <Link href="/">Home</Link><span className="sep">/</span><span aria-current="page">Shop</span>
           </nav>
-          <div style={{ marginTop: '1.6rem' }}><span className="lx-eyebrow on-dark">The Boutique</span></div>
-          <h1>Time, <em>composed</em> in emerald &amp; gold</h1>
+          <div style={{ marginTop: '1.6rem' }}><span className="lx-eyebrow on-dark">The AUREVÉ Collection</span></div>
+          <h1>TIME, <em>CURATED.</em></h1>
           <p className="lx-lead">
             Automatic, chronograph, minimalist and limited edition timepieces — each finished by hand,
             inspected twice, and delivered insured across Pakistan.
           </p>
           <div className="lx-hero-meta">
-            <div><b>{products.length}</b><span>References</span></div>
+            <div><b>{products.length} TIMEPIECES</b><span>In the Collection</span></div>
             <div><b>{collections.length}</b><span>Collections</span></div>
             <div><b>{inStock}</b><span>In the Atelier</span></div>
             <div><b>COD</b><span>Pay on Arrival</span></div>

@@ -168,7 +168,7 @@ export function TrustSection() {
   return (
     <section className="section why-section">
       <div className="container-wide">
-        <SectionHead eyebrow="Why Choose AUREVÉ" title="Composed to Be Kept" align="center" />
+        <SectionHead eyebrow="Service Promise" title="Composed to Be Kept" lead="Warranty, insured delivery, honest Cash on Delivery and 14-day returns — stated plainly, honoured exactly." align="center" />
         <div className="trust-grid">
           {items.map(([Icon, t, d], i) => (
             <Reveal key={t} delay={i * 0.08}>
@@ -390,6 +390,11 @@ const SIGNATURE_COLLECTIONS = [
     desc: 'Deep emerald tones, champagne gold details and sculpted cases — the definitive AUREVÉ expression.',
   },
   {
+    slug: 'limited-editions', name: 'Skeleton Royale', tagline: 'Mechanics, refined',
+    image: '/images/skeleton.jpg',
+    desc: 'Skeletonised movements in numbered small runs — when a reference closes, it does not return.',
+  },
+  {
     slug: 'chronograph-atelier', name: 'Chronograph Atelier', tagline: 'Measured in moments',
     image: '/images/chronoBlue.jpg',
     desc: 'Precision chronographs with layered dials and instrument-grade finishing.',
@@ -411,7 +416,7 @@ export function SignatureCollections({ collections = [] }) {
   return (
     <section className="section sig-collections" id="collections">
       <div className="container-wide">
-        <SectionHead eyebrow="Signature Collections" title="Four Compositions" href="/collections" cta="All Collections" />
+        <SectionHead eyebrow="Chapter 02 — Collections" title="Five Compositions" lead="Emerald Royal, Skeleton Royale, Chronograph Atelier, Sovereign and Nocturne — five real collections from the house catalogue." href="/collections" cta="All Collections" />
         <div className="sig-grid">
           {SIGNATURE_COLLECTIONS.map((def, i) => {
             const rec = bySlug[def.slug];
@@ -423,7 +428,7 @@ export function SignatureCollections({ collections = [] }) {
                   <span className="sig-index">{String(i + 1).padStart(2, '0')}</span>
                   <span className="sig-body">
                     <span className="eyebrow">{rec?.tagline || def.tagline}</span>
-                    <h3>{rec?.name || def.name}</h3>
+                    <h3>{def.slug === 'limited-editions' ? def.name : (rec?.name || def.name)}</h3>
                     <p className="sig-desc">{rec?.description || def.desc}</p>
                     <span className="cc-cta">Discover <ArrowRight size={15} /></span>
                   </span>
@@ -665,6 +670,84 @@ export function CompareShowcase({ products = [], ratings = {} }) {
               </Link>
             </Magnetic>
             <span className="compare-note">Specifications and prices are read from the live catalogue record for each reference.</span>
+          </div>
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
+/* ── Chapter 01 — The House ──────────────────────────────────────────
+   Opening chapter after the hero: manifesto copy beside an atmospheric
+   full-watch frame. No invented figures — the house story only. */
+export function HouseChapter() {
+  return (
+    <section className="section house-chapter" aria-label="Chapter 01 — The House">
+      <span className="ghost-word" aria-hidden="true">AUREVÉ</span>
+      <div className="container-wide house-layout">
+        <Reveal variant="left">
+          <span className="eyebrow">Chapter 01 — The House</span>
+          <h2 className="house-title">TIME, COMPOSED<br /><em>WITH INTENTION.</em></h2>
+          <p className="house-lead">
+            AUREVÉ began with a single conviction: deep emerald and champagne gold,
+            composed with restraint, could carry a lifetime. Classical forms, modern
+            hearts — every reference finished by hand, inspected twice, and sealed
+            for one owner at a time.
+          </p>
+          <ul className="house-principles">
+            {['Restraint over ornament', 'Materials that age gracefully', 'Small runs, honestly numbered'].map((t, i) => (
+              <li key={t}><span>{String(i + 1).padStart(2, '0')}</span>{t}</li>
+            ))}
+          </ul>
+          <div className="house-ctas">
+            <Magnetic><Link className="btn btn-gold" href="/our-story">Read Our Story <ArrowRight size={15} /></Link></Magnetic>
+            <Magnetic><Link className="btn btn-ghost" href="/craftsmanship">Inside the Atelier</Link></Magnetic>
+          </div>
+        </Reveal>
+        <Reveal variant="mask" className="house-media-wrap">
+          <div className="house-media" data-parallax="0.06">
+            <img src="/images/hero-emerald.webp" alt="AUREVÉ Emerald Royal automatic watch, shown in full" loading="lazy" />
+            <span className="house-media-tag">
+              <span className="eyebrow">Emerald Royal</span>
+              <strong>The signature of the house</strong>
+            </span>
+            <span className="house-orbit" aria-hidden="true" />
+          </div>
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
+/* ── Final cinematic CTA ─────────────────────────────────────────────
+   Closing chapter: full-bleed forest ground, contained watch frame,
+   the house line, and the two real routes into the boutique. */
+export function FinalCta() {
+  return (
+    <section className="final-cta" aria-label="Begin with AUREVÉ">
+      <span className="final-cta-orbit" aria-hidden="true" />
+      <div className="container-wide final-cta-layout">
+        <Reveal variant="left">
+          <span className="eyebrow final-cta-eyebrow">AUREVÉ® — Emerald Royal Atelier</span>
+          <h2 className="final-cta-title">TIME IS YOUR<br /><em>SIGNATURE.</em></h2>
+          <p className="final-cta-lead">
+            Choose a reference from the collection, or compose one of one in the
+            atelier. Insured delivery across Pakistan, Cash on Delivery, and a
+            2-year warranty on every movement.
+          </p>
+          <div className="final-cta-actions">
+            <Magnetic><Link className="btn btn-gold btn-lg" href="/shop">Explore the Collection <ArrowRight size={16} /></Link></Magnetic>
+            <Magnetic><Link className="btn btn-light btn-lg" href="/build-your-watch">Build Your Watch</Link></Magnetic>
+          </div>
+          <div className="final-cta-trust">
+            <span><ShieldCheck size={15} /> 2-Year Warranty</span>
+            <span><Truck size={15} /> Insured Delivery</span>
+            <span><RotateCcw size={15} /> 14-Day Returns</span>
+          </div>
+        </Reveal>
+        <Reveal variant="mask" className="final-cta-media-wrap">
+          <div className="final-cta-media">
+            <img src="/images/roseCream.jpg" alt="AUREVÉ ivory and rose-gold-tone watch with mesh strap, shown in full" loading="lazy" />
           </div>
         </Reveal>
       </div>

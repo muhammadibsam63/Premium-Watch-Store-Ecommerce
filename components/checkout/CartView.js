@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import gsap from 'gsap';
 import {
   ShoppingBag, Trash2, Bookmark, ArrowRight, ArrowLeft, AlertTriangle,
-  Truck, ShieldCheck, RotateCcw, Tag, X, Gem,
+  Truck, ShieldCheck, RotateCcw, Tag, X, Gem, Heart, Info,
 } from 'lucide-react';
 import { api, post, toast, fmtPKR, titleCase, trackAnalytics } from './ui.js';
 
@@ -18,6 +18,17 @@ function normalize(data) {
     shippingFee: cart.shippingFee || 0, total: cart.total || 0,
     coupon: cart.coupon || null, freeAbove: cart.freeAbove ?? null,
   };
+}
+
+/* Estimated delivery window — the same 2–5 working-day insured
+   standard the checkout states; computed from today, Sundays skipped. */
+function deliveryWindow() {
+  const add = (days) => {
+    const d = new Date(); let n = 0;
+    while (n < days) { d.setDate(d.getDate() + 1); if (d.getDay() !== 0) n += 1; }
+    return d.toLocaleDateString('en-PK', { weekday: 'short', day: 'numeric', month: 'short' });
+  };
+  return `${add(2)} – ${add(5)}`;
 }
 
 export default function CartView() {
@@ -51,6 +62,22 @@ export default function CartView() {
       const data = await post('/api/cart', body);
       if (data.cart || data.items || data.lines) setCart(normalize(data)); else await load();
       if (successMsg) toast(successMsg);
+    } catch (e) { toast(e.message, 'error'); }
+    finally { setBusyId(''); }
+  }
+  /* Move to wishlist: the wishlist endpoint toggles, so confirm the
+     piece is not already wishlisted before adding, then remove it
+     from the bag. Custom pieces have no catalogue slug and keep
+     Save for Later instead. */
+  async function moveToWishlist(it, id) {
+    setBusyId(id);
+    try {
+      const wl = await api('/api/wishlist');
+      const already = (wl.products || []).some((p) => p.slug === it.slug);
+      if (!already) await post('/api/wishlist', { slug: it.slug });
+      const data = await post('/api/cart', { action: 'remove', itemId: id, slug: it.slug, variantSku: it.variantSku });
+      if (data.cart || data.items || data.lines) setCart(normalize(data)); else await load();
+      toast('Moved to your wishlist.');
     } catch (e) { toast(e.message, 'error'); }
     finally { setBusyId(''); }
   }
@@ -142,8 +169,14 @@ export default function CartView() {
           {isSaved
             ? <button className="lx-text-btn" disabled={busy} onClick={() => act({ action: 'moveToCart', itemId: id, slug: it.slug, variantSku: it.variantSku }, id, 'Moved to cart.')}>
                 <ShoppingBag size={15} /> Move to Bag</button>
-            : <button className="lx-text-btn" disabled={busy} onClick={() => act({ action: 'saveForLater', itemId: id, slug: it.slug, variantSku: it.variantSku }, id, 'Saved for later.')}>
-                <Bookmark size={15} /> Save for Later</button>}
+            : <>
+                <button className="lx-text-btn" disabled={busy} onClick={() => act({ action: 'saveForLater', itemId: id, slug: it.slug, variantSku: it.variantSku }, id, 'Saved for later.')}>
+                  <Bookmark size={15} /> Save for Later</button>
+                {it.slug && !it.customConfig ? (
+                  <button className="lx-text-btn" disabled={busy} onClick={() => moveToWishlist(it, id)}>
+                    <Heart size={15} /> Move to Wishlist</button>
+                ) : null}
+              </>}
           <button className="lx-text-btn danger" disabled={busy}
             onClick={() => act({ action: 'remove', itemId: id, slug: it.slug, variantSku: it.variantSku }, id, 'Removed from cart.')}>
             <Trash2 size={15} /> {busy ? 'Working…' : 'Remove'}
@@ -154,7 +187,7 @@ export default function CartView() {
   };
 
   return (
-    <div ref={rootRef}>
+    <div ref={rootRef} className="fc-cart">
       {!items.length ? (
         <div className="lx-empty lx-cart-anim">
           <div className="lx-empty-mark"><ShoppingBag size={30} /></div>
@@ -171,6 +204,15 @@ export default function CartView() {
             <p className="lx-cart-anim" style={{ fontFamily: 'var(--font-display)', fontSize: '1.35rem', color: 'var(--forest)' }}>
               {count} piece{count === 1 ? '' : 's'} <span className="lx-serif-i">in your bag</span>
             </p>
+            {/* Honest microcopy: stock is decremented at checkout, not
+                held while a piece sits in the bag (lib/commerce.js). */}
+            <div className="fc-cart-note lx-cart-anim" role="note">
+              <Info size={19} />
+              <p><strong>Your selection is ready for checkout.</strong>{' '}
+                Availability is confirmed when your order is placed — pieces are
+                not reserved while they are in your bag, so complete checkout
+                to secure yours.</p>
+            </div>
             {items.map((it) => line(it, false))}
             <div className="lx-assurance lx-cart-anim" style={{ marginTop: '.4rem' }}>
               {[[Truck, 'Insured Delivery', 'Nationwide, signature on arrival'],
@@ -181,7 +223,7 @@ export default function CartView() {
             </div>
           </div>
 
-          <aside className="lx-summary lx-cart-anim" aria-label="Order summary">
+          <aside className="lx-summary fc-summary lx-cart-anim" aria-label="Order summary">
             <span className="lx-eyebrow on-dark">Order Summary</span>
             <h2 style={{ marginTop: '.5rem' }}>The Reckoning</h2>
             {cart.freeAbove ? (
@@ -218,8 +260,12 @@ export default function CartView() {
               <div className="lx-sum-row"><span>Estimated shipping</span><span>{cart.shippingFee ? fmtPKR(cart.shippingFee) : 'Complimentary'}</span></div>
               <div className="lx-sum-row total"><span>Total</span><span>{fmtPKR(cart.total)}</span></div>
             </div>
-            <p className="lx-note">Final shipping is confirmed at checkout. Estimated delivery 2–5 working days, insured.
-              Every price is verified on our server — Cash on Delivery available nationwide, nothing charged now.</p>
+            <div className="fc-delivery-est">
+              <Truck size={18} />
+              <p>Estimated delivery <b>{deliveryWindow()}</b> · insured, signature on arrival.
+                Final shipping is confirmed at checkout.</p>
+            </div>
+            <p className="lx-note">Every price is verified on our server — Cash on Delivery available nationwide, nothing charged now.</p>
             {unavailable.length ? (
               <p role="alert" style={{ color: '#ffb4ae', fontSize: 13, marginTop: '.8rem', display: 'flex', gap: '.45rem' }}>
                 <AlertTriangle size={16} /> Some pieces are unavailable or exceed stock. Please adjust them before checkout.

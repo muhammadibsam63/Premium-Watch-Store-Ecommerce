@@ -6,7 +6,7 @@ import {
   ProductRow, RecentlyViewed, TrustSection, MaterialsSection, InstagramSection,
   MarqueeStrip, SectionHead,
   SignatureEmerald, AutomaticShowcase, ChronographShowcase,
-  SignatureCollections, FeaturedCollections, ComposingPromo, CompareShowcase,
+  SignatureCollections, FeaturedCollections, ComposingPromo, CompareShowcase, HouseChapter, FinalCta,
 } from '@/components/HomeSections';
 import { getProducts, getCollections, getHeroSlides, getFeaturedTestimonials, getSettings, getJournal, ratingMap, serialize } from '@/lib/data';
 import { connectDB } from '@/lib/db';
@@ -109,7 +109,7 @@ export default async function HomePage() {
                     </div>
                   </Reveal>
                   <Reveal delay={0.1} variant="right">
-                    <span className="eyebrow" style={{ color: 'var(--gold-light)' }}>Craftsmanship</span>
+                    <span className="eyebrow" style={{ color: 'var(--gold-light)' }}>Craftsmanship — The Atelier</span>
                     <h2 className="craft-title">Finished by Hand.<br /><em>Inspected Twice.</em></h2>
                     <p className="muted craft-lead">
                       Every AUREVÉ reference is finished by hand and inspected again before it is
@@ -328,6 +328,7 @@ export default async function HomePage() {
     <>
       <Hero slides={slides} />
       <MarqueeStrip />
+      <HouseChapter />
       <ComposingPromo />
 
       {promoBanners.length > 0 && (
@@ -351,6 +352,7 @@ export default async function HomePage() {
       {sectionOrder.map((key) => (hp[key] !== false
         ? <Fragment key={key}>{sections[key]}</Fragment>
         : null))}
+      <FinalCta />
     </>
   );
 }

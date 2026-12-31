@@ -68,18 +68,26 @@ export function NewsletterForm({ compact = false }) {
   );
 }
 
+/* Editorial columns. Social is real-links-only: Instagram, WhatsApp
+   and email — the house's actual channels, nothing else. */
 const COLUMNS = [
-  ['Shopping', [
+  ['The House', [
+    ['Our Story', '/our-story'], ['Craftsmanship', '/craftsmanship'],
+    ['Collections', '/collections'], ['Journal', '/journal'],
+    ['Build Your Watch', '/build-your-watch'], ['Watch Care', '/watch-care'],
+  ]],
+  ['Shop', [
     ['Shop All', '/shop'], ['New Arrivals', '/shop?new=1'], ['Best Sellers', '/shop?best=1'],
     ['Collections', '/collections'], ['Build Your Watch', '/build-your-watch'],
+    ['Wishlist', '/wishlist'],
   ]],
   ['Customer Care', [
     ['Contact', '/contact'], ['FAQs', '/faq'], ['Shipping', '/shipping-policy'],
     ['Returns', '/return-policy'], ['Warranty', '/warranty'], ['Track Order', '/track-order'],
   ]],
-  ['The Maison', [
-    ['Our Story', '/our-story'], ['Craftsmanship', '/craftsmanship'], ['Journal', '/journal'],
-    ['Watch Care', '/watch-care'], ['Privacy', '/privacy-policy'], ['Terms', '/terms'],
+  ['Legal', [
+    ['Privacy Policy', '/privacy-policy'], ['Terms', '/terms'],
+    ['Shipping Policy', '/shipping-policy'], ['Return Policy', '/return-policy'],
   ]],
 ];
 
@@ -107,7 +115,7 @@ export default function Footer() {
   }, []);
 
   return (
-    <footer className="footer">
+    <footer className="footer fc-footer">
       <div className="footer-crown" aria-hidden="true">
         <span className="footer-rule" />
         <svg width="34" height="34" viewBox="0 0 48 48" fill="none">
@@ -127,11 +135,6 @@ export default function Footer() {
             <p className="footer-brand-line">
               Discover timeless craftsmanship, refined design and exceptional watches created for those who appreciate every moment.
             </p>
-            <div className="social-row">
-              <a href="https://www.instagram.com/muhammad_ibsam_09/" target="_blank" rel="noreferrer" aria-label="AUREVÉ on Instagram — @muhammad_ibsam_09"><Fa c="fa-brands fa-instagram" s={18} /></a>
-              <a href="https://wa.me/923228742404" target="_blank" rel="noreferrer" aria-label="Chat on WhatsApp — 03228742404"><Fa c="fa-brands fa-whatsapp" s={19} /></a>
-              <a href="mailto:muhammadibsam63@gmail.com" aria-label="Email AUREVÉ — muhammadibsam63@gmail.com"><Fa c="fa-regular fa-envelope" s={17} /></a>
-            </div>
           </div>
 
           {COLUMNS.map(([title, links]) => (
@@ -144,9 +147,15 @@ export default function Footer() {
           ))}
 
           <div className="footer-contact">
-            <h4>A Letter From the Atelier</h4>
-            <p className="footer-news-note">Receive exclusive collection announcements, private previews and selected notes from our atelier.</p>
+            <h4>Newsletter</h4>
+            <p className="footer-news-note">A letter from the atelier — exclusive collection announcements, private previews and selected notes.</p>
             <NewsletterForm compact />
+            <h4 className="fc-social-head">Social</h4>
+            <div className="social-row">
+              <a href="https://www.instagram.com/muhammad_ibsam_09/" target="_blank" rel="noreferrer" aria-label="AUREVÉ on Instagram — @muhammad_ibsam_09"><Fa c="fa-brands fa-instagram" s={18} /></a>
+              <a href="https://wa.me/923228742404" target="_blank" rel="noreferrer" aria-label="Chat on WhatsApp — 03228742404"><Fa c="fa-brands fa-whatsapp" s={19} /></a>
+              <a href="mailto:muhammadibsam63@gmail.com" aria-label="Email AUREVÉ — muhammadibsam63@gmail.com"><Fa c="fa-regular fa-envelope" s={17} /></a>
+            </div>
             <div className="footer-direct">
               <a href="mailto:muhammadibsam63@gmail.com"><Fa c="fa-regular fa-envelope" s={14} /> muhammadibsam63@gmail.com</a>
               <a href="https://wa.me/923228742404" target="_blank" rel="noreferrer"><Fa c="fa-brands fa-whatsapp" s={16} /> WhatsApp · 03228742404</a>

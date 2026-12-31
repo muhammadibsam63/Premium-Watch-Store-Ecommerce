@@ -18,6 +18,25 @@ const GROUPS = [
   ['movement', 'Movement', 'The heart within'],
 ];
 
+/* Six-phase atelier journey. The real option set has no "hands" group —
+   the movement is the honest fourth phase. Every group the admin
+   defines still appears, grouped under its phase; pricing and
+   add-to-bag payloads are untouched (base + server option deltas). */
+const PHASES = [
+  { id: 'case', num: '01', label: 'Case', hint: 'The architecture — model, proportions, material and finish.',
+    groups: ['model', 'caseSize', 'caseMaterial', 'caseFinish'] },
+  { id: 'dial', num: '02', label: 'Dial', hint: 'The face of your watch — character, colour and how the hours are marked.',
+    groups: ['dial', 'dialColor', 'indexStyle'] },
+  { id: 'strap', num: '03', label: 'Strap', hint: 'Finish the silhouette — material first, then its colour.',
+    groups: ['strapMaterial', 'strapColor'] },
+  { id: 'movement', num: '04', label: 'Movement', hint: 'The heart within, regulated and inspected before dispatch.',
+    groups: ['movement'] },
+  { id: 'details', num: '05', label: 'Details', hint: 'Name your creation and see the full specification take shape.',
+    groups: [] },
+  { id: 'review', num: '06', label: 'Review', hint: 'Your AUREVÉ, complete — priced exactly as the server will confirm it.',
+    groups: [] },
+];
+
 const COLOR_WORDS = [
   [/emerald|green|forest/, '#063D32'], [/black|onyx|noir/, '#141414'], [/ivory|cream|white|pearl/, '#EAE2D3'],
   [/champagne|gold/, '#D6B36A'], [/rose/, '#B76E5D'], [/navy|blue|midnight/, '#1B2A4A'],
@@ -141,7 +160,7 @@ function WatchPreview({ selections, byGroup }) {
     return <line x1={cx} y1={cy} x2={cx + len * Math.sin(a)} y2={cy - len * Math.cos(a)} stroke={color} strokeWidth={w} strokeLinecap="round" />;
   };
   return (
-    <svg viewBox="0 0 400 520" role="img" aria-label="Preview of your custom AUREVÉ watch" style={{ width: '100%', maxWidth: 380, display: 'block', margin: '0 auto' }}>
+    <svg className="fc-preview-svg" viewBox="0 0 400 520" role="img" aria-label="Preview of your custom AUREVÉ watch" style={{ width: '100%', maxWidth: 400, display: 'block', margin: '0 auto' }}>
       <defs>
         <linearGradient id="aur-case" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor={caseHi} /><stop offset="55%" stopColor={caseLo} /><stop offset="100%" stopColor={caseHi} />
@@ -215,25 +234,30 @@ export default function CustomizerView() {
     for (const o of options) (m[o.group] = m[o.group] || []).push(o);
     return m;
   }, [options]);
-  const steps = useMemo(() => [...GROUPS.filter(([g]) => byGroup[g]?.length), ['review', 'Review', 'Your creation, complete']], [byGroup]);
+  /* Phases with no live option groups drop out (details/review always
+     remain) — the journey never presents an empty configurator step. */
+  const phases = useMemo(() => PHASES.filter(
+    (ph) => ph.id === 'details' || ph.id === 'review' || ph.groups.some((g) => byGroup[g]?.length),
+  ), [byGroup]);
+  const phase = phases[Math.min(step, phases.length - 1)] || phases[0];
   const chosen = (g) => byGroup[g]?.find((o) => o.value === selections[g]);
   const total = basePrice + GROUPS.reduce((s, [g]) => s + (chosen(g)?.priceDelta || 0), 0);
   const modelLabel = chosen('model')?.label || 'Signature';
-  const [group, groupLabel, groupHint] = steps[Math.min(step, steps.length - 1)] || steps[0] || [];
-  const isReview = group === 'review';
-  const stepIndexOf = (g) => steps.findIndex(([s]) => s === g);
+  const isReview = phase?.id === 'review';
+  const isDetails = phase?.id === 'details';
+  const phaseIndexOfGroup = (g) => phases.findIndex((ph) => ph.groups.includes(g));
 
-  /* GSAP step transition + gentle stage settle on selection change */
+  /* GSAP phase transition + gentle stage settle on selection change */
   useEffect(() => {
     if (loading || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const ctx = gsap.context(() => {
-      gsap.fromTo('.lx-step-anim', { opacity: 0, x: 34 }, { opacity: 1, x: 0, duration: 0.6, stagger: 0.06, ease: 'power3.out', clearProps: 'transform' });
+      gsap.fromTo('.lx-step-anim', { opacity: 0, x: 34 }, { opacity: 1, x: 0, duration: 0.6, stagger: 0.05, ease: 'power3.out', clearProps: 'transform' });
     }, panelRef);
     return () => ctx.revert();
   }, [step, loading]);
   useEffect(() => {
     if (!stageRef.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    gsap.fromTo(stageRef.current, { scale: 0.985, opacity: 0.75 }, { scale: 1, opacity: 1, duration: 0.55, ease: 'power2.out', clearProps: 'transform' });
+    gsap.fromTo(stageRef.current, { scale: 0.985, opacity: 0.8 }, { scale: 1, opacity: 1, duration: 0.55, ease: 'power2.out', clearProps: 'transform' });
   }, [selections]);
 
   function selectOption(group, value) {
@@ -275,9 +299,9 @@ export default function CustomizerView() {
   async function addToCart() {
     setBusy('cart');
     try {
-      await post('/api/cart', { action: 'add', qty: 1, customConfig: selections, name: `Custom AUREVÉ — ${modelLabel}` });
+      await post('/api/cart', { action: 'add', qty: 1, customConfig: selections, name: configName.trim() || `Custom AUREVÉ — ${modelLabel}` });
       trackAnalytics('add_to_cart', { value: total });
-      toast('Your custom AUREVÉ has been added to the cart.');
+      toast('Your custom AUREVÉ has been added to your bag.');
       router.push('/cart');
     } catch (e) { toast(e.message, 'error'); }
     finally { setBusy(''); }
@@ -300,11 +324,42 @@ export default function CustomizerView() {
     </div>
   );
 
+  const optionGrid = (group, groupLabel) => (
+    <div className="lx-option-grid" role="radiogroup" aria-label={groupLabel}>
+      {(byGroup[group] || []).map((o) => {
+        const active = selections[group] === o.value;
+        const sw = colorFor(o, null);
+        const invalid = group === 'strapColor'
+          && !strapColourValid(chosen('strapMaterial'), o);
+        return (
+          <button key={o.value} type="button" role="radio" aria-checked={active} disabled={invalid}
+            className={`lx-option lx-step-anim ${active ? 'active' : ''}`}
+            style={invalid ? { opacity: 0.45, cursor: 'not-allowed' } : undefined}
+            title={invalid ? 'Not available with the selected strap material' : undefined}
+            onClick={() => selectOption(group, o.value)}>
+            {o.image
+              ? <img className="thumb" src={o.image} alt="" loading="lazy" />
+              : sw ? <span className="sw" style={{ background: sw }} aria-hidden="true" />
+              : <span className="sw" style={{ background: 'linear-gradient(135deg,var(--emerald),var(--gold))', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--champagne)' }} aria-hidden="true"><Gem size={16} /></span>}
+            <span className="tx">
+              <strong>{o.label}</strong>
+              <span>{invalid
+                ? (isMetalColour(o) ? 'Requires a metal bracelet or mesh' : 'Requires a leather, rubber or fabric strap')
+                : o.priceDelta > 0 ? `+ ${fmtPKR(o.priceDelta)}` : o.priceDelta < 0 ? `− ${fmtPKR(Math.abs(o.priceDelta))}` : 'Included in base'}</span>
+            </span>
+            <span className="check" aria-hidden="true"><Check size={15} /></span>
+          </button>
+        );
+      })}
+    </div>
+  );
+
   return (
-    <div className="lx-config">
+    <div className="lx-config fc-config">
       {/* ── Stage: honest illustrated preview ── */}
-      <section className="lx-stage" aria-label="Your creation preview">
+      <section className="lx-stage fc-stage" aria-label="Your creation preview">
         <div className="lx-stage-ring" aria-hidden="true" />
+        <span className="fc-stage-num" aria-hidden="true">{phase?.num}</span>
         <div className="lx-stage-head">
           <span className="lx-eyebrow on-dark">Your Creation</span>
           <span className="badge badge-gold">Made to Order</span>
@@ -312,8 +367,13 @@ export default function CustomizerView() {
         <div ref={stageRef}>
           <WatchPreview selections={selections} byGroup={byGroup} />
         </div>
-        <p className="lx-stage-name">Custom AUREVÉ — {modelLabel}</p>
+        <p className="lx-stage-name">{configName.trim() || `Custom AUREVÉ — ${modelLabel}`}</p>
         <p className="lx-stage-price" aria-live="polite">{fmtPKR(total)}</p>
+        <div className="fc-spec-strip" aria-label="Current specification">
+          {['caseSize', 'caseMaterial', 'dialColor', 'strapMaterial', 'movement']
+            .filter((g) => chosen(g))
+            .map((g) => <span key={g}>{chosen(g).label}</span>)}
+        </div>
         <p className="lx-stage-note">
           Illustrated preview — dial, strap, case tone and proportions follow your choices;
           your finished piece is hand-assembled to order. The total mirrors our server pricing rules (base + option deltas) and is re-verified on the server when saved, added to your bag and checked out.
@@ -326,69 +386,86 @@ export default function CustomizerView() {
         </ul>
       </section>
 
-      {/* ── Steps ── */}
+      {/* ── Phases ── */}
       <section ref={panelRef} aria-label="Configure your watch">
-        <ol className="lx-steps-rail" style={{ listStyle: 'none' }} aria-label="Customizer progress">
-          {steps.map(([g, label], i) => (
-            <li key={g} style={{ flex: 1, display: 'flex' }}>
+        <ol className="lx-steps-rail fc-rail" style={{ listStyle: 'none' }} aria-label="Customizer progress">
+          {phases.map((ph, i) => (
+            <li key={ph.id} style={{ flex: 1, display: 'flex' }}>
               <button type="button" onClick={() => setStep(i)} aria-current={i === step ? 'step' : undefined}
                 className={`lx-step-dot ${i === step ? 'active' : i < step ? 'done' : ''}`} style={{ flex: 1 }}>
-                <span className="n">{i < step ? <Check size={15} /> : i + 1}</span>{label}
+                <span className="n">{i < step ? <Check size={16} /> : ph.num}</span>{ph.label}
               </button>
             </li>
           ))}
         </ol>
-        <div className="lx-progress" role="progressbar" aria-valuenow={Math.round(((step + 1) / steps.length) * 100)} aria-valuemin={0} aria-valuemax={100}>
-          <i style={{ width: `${((step + 1) / steps.length) * 100}%` }} />
+        <div className="lx-progress" role="progressbar" aria-valuenow={Math.round(((step + 1) / phases.length) * 100)} aria-valuemin={0} aria-valuemax={100}>
+          <i style={{ width: `${((step + 1) / phases.length) * 100}%` }} />
         </div>
 
-        <div key={group}>
-          <span className="lx-eyebrow lx-step-anim">Step {step + 1} of {steps.length}</span>
-          <h2 className="lx-step-anim" style={{ fontFamily: 'var(--font-display)', fontWeight: 550, fontSize: 'clamp(1.9rem,3.6vw,2.6rem)', color: 'var(--forest)', margin: '.6rem 0 .3rem', lineHeight: 1.12 }}>
-            {groupLabel}
-          </h2>
-          <p className="lx-step-anim" style={{ color: 'var(--muted-dark)' }}>{groupHint}</p>
+        <div key={phase?.id}>
+          <div className="fc-phase-head">
+            <span className="fc-eyebrow lx-step-anim">{phase?.num} — Step {step + 1} of {phases.length}</span>
+            <h2 className="lx-step-anim">{isReview ? <>Your <em>AUREVÉ</em></> : phase?.label}</h2>
+            <p className="fc-lead lx-step-anim">{phase?.hint}</p>
+          </div>
 
-          {!isReview ? (
-            <div className="lx-option-grid" role="radiogroup" aria-label={groupLabel}>
-              {(byGroup[group] || []).map((o) => {
-                const active = selections[group] === o.value;
-                const sw = colorFor(o, null);
-                const invalid = group === 'strapColor'
-                  && !strapColourValid(chosen('strapMaterial'), o);
-                return (
-                  <button key={o.value} type="button" role="radio" aria-checked={active} disabled={invalid}
-                    className={`lx-option lx-step-anim ${active ? 'active' : ''}`}
-                    style={invalid ? { opacity: 0.45, cursor: 'not-allowed' } : undefined}
-                    title={invalid ? 'Not available with the selected strap material' : undefined}
-                    onClick={() => selectOption(group, o.value)}>
-                    {o.image
-                      ? <img className="thumb" src={o.image} alt="" />
-                      : sw ? <span className="sw" style={{ background: sw }} aria-hidden="true" />
-                      : <span className="sw" style={{ background: 'linear-gradient(135deg,var(--emerald),var(--gold))', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--champagne)' }} aria-hidden="true"><Gem size={16} /></span>}
-                    <span className="tx">
-                      <strong>{o.label}</strong>
-                      <span>{invalid
-                        ? (isMetalColour(o) ? 'Requires a metal bracelet or mesh' : 'Requires a leather, rubber or fabric strap')
-                        : o.priceDelta > 0 ? `+ ${fmtPKR(o.priceDelta)}` : o.priceDelta < 0 ? `− ${fmtPKR(Math.abs(o.priceDelta))}` : 'Included in base'}</span>
-                    </span>
-                    <span className="check" aria-hidden="true"><Check size={15} /></span>
-                  </button>
-                );
-              })}
+          {!isReview && !isDetails && phase.groups.filter((g) => byGroup[g]?.length).map((g) => {
+            const [, groupLabel, groupHint] = GROUPS.find(([k]) => k === g) || [g, g, ''];
+            return (
+              <div key={g} className="fc-group">
+                <div className="fc-group-head lx-step-anim">
+                  <h3>{groupLabel}</h3>
+                  <span>{chosen(g) ? chosen(g).label : groupHint}</span>
+                </div>
+                {optionGrid(g, groupLabel)}
+              </div>
+            );
+          })}
+
+          {isDetails && (
+            <div className="lx-step-anim">
+              <div className="lx-field" style={{ marginTop: '1.4rem' }}>
+                <label className="lx-label" htmlFor="config-name">Name this configuration (optional)</label>
+                <input id="config-name" className="lx-input" value={configName} maxLength={80}
+                  onChange={(e) => setConfigName(e.target.value)} placeholder={`Custom AUREVÉ — ${modelLabel}`} />
+                <p className="lx-hint">The name travels with your piece into your bag and order.</p>
+              </div>
+              <div className="fc-details-summary" aria-label="Specification so far">
+                {GROUPS.filter(([g]) => chosen(g)).map(([g, label]) => (
+                  <div key={g}><div className="k">{label}</div><div className="v">{chosen(g).label}</div></div>
+                ))}
+              </div>
+              <p className="lx-hint" style={{ lineHeight: 1.8, marginTop: '1.4rem' }}>
+                Hand-assembled to order by the atelier. Nothing is charged now —
+                Cash on Delivery is available across Pakistan, and the final price
+                is confirmed on our server at checkout.
+              </p>
+              {saved ? (
+                <p className="lx-alert gold" role="status" style={{ marginTop: '1rem' }}><Check size={18} />
+                  <span>Configuration saved{saved.totalPrice ? ` at ${fmtPKR(saved.totalPrice)}` : ''}.</span>
+                </p>
+              ) : null}
+              <div style={{ display: 'flex', gap: '.7rem', flexWrap: 'wrap', marginTop: '1.3rem' }}>
+                <button className="lx-btn ghost" disabled={!!busy} onClick={saveConfig}>
+                  <Bookmark size={16} /> {busy === 'save' ? 'Saving…' : 'Save Configuration'}
+                </button>
+              </div>
             </div>
-          ) : (
-            <div className="lx-panel lx-step-anim" style={{ marginTop: '1.4rem' }}>
-              <span className="lx-eyebrow">Final Review</span>
-              <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.8rem', fontWeight: 600, margin: '.6rem 0 .6rem' }}>
-                Custom AUREVÉ — {modelLabel}
-              </h3>
+          )}
+
+          {isReview && (
+            <div className="lx-panel fc-review lx-step-anim" style={{ marginTop: '1.4rem' }}>
+              <span className="fc-eyebrow">Final Review</span>
+              <h3 className="fc-your">Your <em>AUREVÉ</em></h3>
+              <p className="fc-lead" style={{ marginBottom: '1.2rem' }}>
+                {configName.trim() || `Custom AUREVÉ — ${modelLabel}`} · hand-assembled to order
+              </p>
               {GROUPS.filter(([g]) => chosen(g)).map(([g, label]) => (
                 <div key={g} className="lx-review-row">
                   <div><div className="k">{label}</div><div className="v">{chosen(g).label}</div></div>
                   <span style={{ display: 'inline-flex', gap: '.8rem', alignItems: 'center' }}>
                     <span className="d">{chosen(g).priceDelta ? `${chosen(g).priceDelta > 0 ? '+' : '−'} ${fmtPKR(Math.abs(chosen(g).priceDelta))}` : 'Included'}</span>
-                    <button type="button" className="lx-btn ghost sm" onClick={() => setStep(stepIndexOf(g))}>Edit</button>
+                    <button type="button" className="lx-btn ghost sm" onClick={() => setStep(Math.max(0, phaseIndexOfGroup(g)))}>Edit</button>
                   </span>
                 </div>
               ))}
@@ -401,21 +478,17 @@ export default function CustomizerView() {
                 <span style={{ fontFamily: 'var(--font-head)', fontSize: '1.7rem', fontWeight: 700, color: 'var(--emerald)' }}>{fmtPKR(total)}</span>
               </div>
               <p className="lx-hint" style={{ lineHeight: 1.7 }}>
-                Hand-assembled to order. Final price is confirmed on our server when added to cart and at checkout.
+                Hand-assembled to order. Final price is confirmed on our server when added to your bag and at checkout.
+                Cash on Delivery — nothing is charged now.
               </p>
-              <div className="lx-field" style={{ marginTop: '1.2rem' }}>
-                <label className="lx-label" htmlFor="config-name">Name this configuration (optional)</label>
-                <input id="config-name" className="lx-input" value={configName}
-                  onChange={(e) => setConfigName(e.target.value)} placeholder={`Custom AUREVÉ — ${modelLabel}`} />
-              </div>
               {saved ? (
-                <p className="lx-alert gold" role="status"><Check size={18} />
+                <p className="lx-alert gold" role="status" style={{ marginTop: '1rem' }}><Check size={18} />
                   <span>Configuration saved{saved.totalPrice ? ` at ${fmtPKR(saved.totalPrice)}` : ''}.</span>
                 </p>
               ) : null}
               <div style={{ display: 'flex', gap: '.7rem', flexWrap: 'wrap', marginTop: '1.3rem' }}>
                 <button className="lx-btn gold" disabled={!!busy} onClick={addToCart}>
-                  <ShoppingBag size={16} /> {busy === 'cart' ? 'Adding…' : 'Add to Cart'}
+                  <ShoppingBag size={16} /> {busy === 'cart' ? 'Adding…' : 'Add to Bag'}
                 </button>
                 <button className="lx-btn ghost" disabled={!!busy} onClick={saveConfig}>
                   <Bookmark size={16} /> {busy === 'save' ? 'Saving…' : 'Save Configuration'}
@@ -430,8 +503,8 @@ export default function CustomizerView() {
             <button className="lx-btn ghost" onClick={() => setStep(step - 1)}><ArrowLeft size={16} /> Back</button>
           )}
           {!isReview && (
-            <button className="lx-btn gold" onClick={() => setStep(Math.min(steps.length - 1, step + 1))}>
-              Continue to {steps[step + 1]?.[1]} <ArrowRight size={16} />
+            <button className="lx-btn gold" onClick={() => setStep(Math.min(phases.length - 1, step + 1))}>
+              Continue to {phases[step + 1]?.label} <ArrowRight size={16} />
             </button>
           )}
           <button type="button" className="lx-btn ghost" onClick={resetConfig}>

@@ -12,13 +12,17 @@ export async function generateMetadata({ params }) {
   return p ? { title: p.seoTitle || p.title, description: p.seoDescription || p.excerpt, openGraph: { images: [p.image].filter(Boolean) } } : {};
 }
 const fmtDate = (d) => d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+/* Reading time from the real article body (200 wpm), never invented. */
+const readMins = (post) => Math.max(1, Math.round(
+  `${post?.excerpt || ''} ${post?.body || ''}`.trim().split(/\s+/).filter(Boolean).length / 200,
+));
 export default async function JournalPost({ params }) {
   const { slug } = await params; await connectDB();
   const post = await BlogPost.findOne({ slug, status: 'published' }).lean();
   if (!post) notFound();
   const more = (await getJournal(4)).filter((p) => p.slug !== slug).slice(0, 3);
   return (
-    <div className="lx-editorial">
+    <div className="lx-editorial fc-journal">
       <section className="lx-hero-img">
         {post.image && <img src={post.image} alt={post.title} />}
         <div className="container-narrow lx-hero-inner">
@@ -29,17 +33,26 @@ export default async function JournalPost({ params }) {
           </nav>
           <div style={{ marginTop: '1.5rem' }}><span className="badge badge-gold">{post.category}</span></div>
           <h1>{post.title}</h1>
-          <p className="lx-lead" style={{ fontSize: '.95rem' }}>
-            {post.author}{post.publishedAt ? ` · ${fmtDate(post.publishedAt)}` : ''}
+          <p className="lx-lead fc-read-meta" style={{ fontSize: '.8rem' }}>
+            <span>{post.author}</span>
+            {post.publishedAt && <span>{fmtDate(post.publishedAt)}</span>}
+            <span>{readMins(post)} min read</span>
           </p>
         </div>
       </section>
       <section className="lx-section">
         <div className="container">
           <Reveal>
-            <article className="lx-article lx-prose">
-              {post.excerpt && <p style={{ fontFamily: 'var(--font-display)', fontStyle: 'italic', fontSize: '1.35rem', lineHeight: 1.65, color: 'var(--deep-emerald)' }}>{post.excerpt}</p>}
-              {String(post.body || '').split(/\n{2,}/).map((para, i) => <p key={i}>{para}</p>)}
+            <article className="lx-article lx-prose fc-article">
+              <div className="fc-article-meta">
+                <span>{post.category}</span><span>{post.author}</span>
+                {post.publishedAt && <span>{fmtDate(post.publishedAt)}</span>}
+                <span>{readMins(post)} min read</span>
+              </div>
+              {post.excerpt && <p className="fc-standfirst">{post.excerpt}</p>}
+              <div className="fc-body">
+                {String(post.body || '').split(/\n{2,}/).filter(Boolean).map((para, i) => <p key={i}>{para}</p>)}
+              </div>
               <hr className="lx-rule" style={{ margin: '2.6rem 0' }} />
               <p style={{ textAlign: 'center' }}>
                 <span className="lx-eyebrow center">AUREVÉ · Timeless by Design</span>
@@ -52,7 +65,7 @@ export default async function JournalPost({ params }) {
                 <div><span className="lx-eyebrow">Continue Reading</span><h2>More from <em>the Atelier</em></h2></div>
                 <Link className="lx-btn ghost sm" href="/journal">All Stories <ArrowRight size={15} /></Link>
               </div>
-              <div className="lx-journal-grid">
+              <div className="fc-journal-grid">
                 {more.map((p, i) => (
                   <Reveal key={p.slug} delay={i * 0.07}>
                     <article className="lx-journal-card">
@@ -62,7 +75,11 @@ export default async function JournalPost({ params }) {
                       <div className="jb">
                         <span className="badge badge-gold" style={{ alignSelf: 'flex-start' }}>{p.category}</span>
                         <h3><Link href={`/journal/${p.slug}`}>{p.title}</Link></h3>
-                        <p className="meta">{p.author}{p.publishedAt ? ` · ${fmtDate(p.publishedAt)}` : ''}</p>
+                        <p className="meta fc-read-meta">
+                          <span>{p.author}</span>
+                          {p.publishedAt && <span>{fmtDate(p.publishedAt)}</span>}
+                          <span>{readMins(p)} min read</span>
+                        </p>
                       </div>
                     </article>
                   </Reveal>

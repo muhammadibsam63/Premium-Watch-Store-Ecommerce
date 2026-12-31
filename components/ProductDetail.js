@@ -348,6 +348,38 @@ export default function ProductDetail({
     n, count: reviews.filter((r) => Math.round(r.rating) === n).length,
   }));
 
+  /* ── Editorial chapters: THE MOVEMENT / CASE / DIAL / STRAP / CRAFT ──
+     Every line is read from this reference's own record (variant-aware);
+     a chapter with no genuine data is omitted, never filled in. */
+  const chapterImg = (i) => images[i % Math.max(1, images.length)]?.url || collection?.image || '';
+  const chapters = [
+    product.movement && {
+      key: 'movement', label: 'The Movement', title: product.movement,
+      body: `The ${product.movement.toLowerCase()} movement is regulated before casing and inspected again before the piece is sealed${product.warranty ? ` — covered by ${product.warranty.toLowerCase().startsWith('2') ? 'a ' : ''}${product.warranty}` : ''}.`,
+      rows: rows([['Movement', product.movement], ['Crystal', product.glass], ['Water Resistance', product.waterResistance], ['Warranty', product.warranty]]),
+    },
+    (f('caseMaterial') || f('caseSize')) && {
+      key: 'case', label: 'The Case', title: [f('caseSize'), f('caseMaterial')].filter(Boolean).join(' · '),
+      body: `A ${[f('caseSize'), f('caseMaterial')?.toLowerCase()].filter(Boolean).join(' ')} case${f('caseFinish') ? ` in a ${f('caseFinish').toLowerCase()} finish` : ''}, polished and brushed by hand, then inspected twice before dispatch.`,
+      rows: rows([['Case Size', f('caseSize')], ['Case Material', f('caseMaterial')], ['Case Finish', f('caseFinish')], ['Water Resistance', product.waterResistance]]),
+    },
+    f('dialColor') && {
+      key: 'dial', label: 'The Dial', title: `${f('dialColor')} Dial`,
+      body: `A ${f('dialColor').toLowerCase()} dial drawn in the Emerald Royal language of the house — Swiss editorial restraint, champagne-gold accents, nothing decorative without purpose${product.glass ? `, protected by ${product.glass.toLowerCase()}` : ''}.`,
+      rows: rows([['Dial Colour', f('dialColor')], ['Crystal', product.glass], ['Collection', collectionName]]),
+    },
+    (f('strapMaterial') || f('strapColor')) && {
+      key: 'strap', label: 'The Strap', title: [f('strapColor'), f('strapMaterial')].filter(Boolean).join(' '),
+      body: `${[f('strapColor'), f('strapMaterial')?.toLowerCase()].filter(Boolean).join(' ')} — chosen for how it ages on the wrist and balanced against the case so the piece sits exactly where it should.`,
+      rows: rows([['Strap Material', f('strapMaterial')], ['Strap Colour', f('strapColor')]]),
+    },
+    {
+      key: 'craft', label: 'The Craft', title: 'Inspected Twice. Sealed Once.',
+      body: product.story || 'Each reference is regulated, pressure-tested to its rated specification and inspected twice before dispatch, arriving in the Emerald Royal presentation case with warranty card and care guide. Final specifications are confirmed on your order.',
+      rows: rows([['Reference / SKU', sku], ['Collection', collectionName], ['Availability', out ? 'Out of stock' : `${stock} in the atelier`], ['Warranty', product.warranty]]),
+    },
+  ].filter(Boolean);
+
   const buyButtons = (compact = false) => (
     <>
       <button className="lx-btn gold" onClick={() => add(false)} disabled={busy || out} tabIndex={compact && !stickyVisible ? -1 : undefined}>
@@ -624,42 +656,30 @@ export default function ProductDetail({
               </p>
             </div>
           </section>
-          <div className="lx-story-cols lx-scroll-anim">
-            <article className="lx-story-col">
-              <span className="n">01</span>
-              <h3>The Design</h3>
-              <p>{f('dialColor') ? `A ${f('dialColor').toLowerCase()} dial` : 'The dial'} set within
-                {f('caseSize') ? ` a ${f('caseSize')} case` : ' its case'}, drawn in the Emerald Royal language of the house —
-                Swiss editorial restraint, champagne-gold accents, nothing decorative without purpose.</p>
-              <ul>
-                {f('dialColor') && <li>Dial · <b>{f('dialColor')}</b></li>}
-                {f('caseSize') && <li>Case · <b>{f('caseSize')}</b></li>}
-                {product.glass && <li>Crystal · <b>{product.glass}</b></li>}
-              </ul>
-            </article>
-            <article className="lx-story-col">
-              <span className="n">02</span>
-              <h3>The Materials</h3>
-              <p>{[f('caseMaterial'), [f('strapColor'), f('strapMaterial')].filter(Boolean).join(' ')].filter(Boolean).join(' meets ') || 'Materials of record'}
-                {' '}— chosen for how they age on the wrist, then polished, brushed and inspected twice before dispatch.</p>
-              <ul>
-                {f('caseMaterial') && <li>Case · <b>{f('caseMaterial')}</b></li>}
-                {f('strapMaterial') && <li>Strap · <b>{[f('strapColor'), f('strapMaterial')].filter(Boolean).join(' ')}</b></li>}
-                {product.waterResistance && <li>Water resistance · <b>{product.waterResistance}</b></li>}
-              </ul>
-            </article>
-            <article className="lx-story-col">
-              <span className="n">03</span>
-              <h3>The Movement &amp; Craft</h3>
-              <p>{product.movement ? `The ${product.movement.toLowerCase()} movement is regulated before casing` : 'The movement is regulated before casing'},
-                the finished piece pressure-tested to its rated specification, and a second inspection seals it
-                in the Emerald Royal presentation case with warranty card and care guide.</p>
-              <ul>
-                {product.movement && <li>Movement · <b>{product.movement}</b></li>}
-                {product.warranty && <li>Warranty · <b>{product.warranty}</b></li>}
-              </ul>
-              <Link className="pc-details-link" href="/craftsmanship" style={{ marginTop: '1rem' }}>Inside the Atelier <ChevronRight size={13} /></Link>
-            </article>
+          <div className="lx-chapters">
+            {chapters.map((ch, i) => (
+              <article key={ch.key} className={`lx-chapter lx-scroll-anim ${i % 2 ? 'rev' : ''}`}>
+                <div className="lx-chapter-media">
+                  {chapterImg(i) && <img src={chapterImg(i)} alt={`${product.name} — ${ch.label.toLowerCase()}`} loading="lazy" decoding="async" style={{ objectPosition: `${50 + (i % 3 - 1) * 18}% ${42 + (i % 2) * 16}%` }} />}
+                  <span className="lx-chapter-num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+                </div>
+                <div className="lx-chapter-body">
+                  <span className="lx-eyebrow">{ch.label}</span>
+                  <h3>{ch.title}</h3>
+                  <p>{ch.body}</p>
+                  {ch.rows.length > 0 && (
+                    <dl className="lx-chapter-rows">
+                      {ch.rows.map(([k, v]) => (
+                        <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
+                      ))}
+                    </dl>
+                  )}
+                  {ch.key === 'craft' && (
+                    <Link className="pc-details-link" href="/craftsmanship">Inside the Atelier <ChevronRight size={13} /></Link>
+                  )}
+                </div>
+              </article>
+            ))}
           </div>
 
           {/* ── Tabs ── */}

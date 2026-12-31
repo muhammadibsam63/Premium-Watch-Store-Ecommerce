@@ -5,7 +5,7 @@ import { isStaff } from '@/lib/utils';
 import LoginForm from '@/components/admin/LoginForm';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Admin Sign In — AUREVÉ', robots: { index: false, follow: false } };
+export const metadata = { title: 'House Console Sign In — AUREVÉ', robots: { index: false, follow: false } };
 
 export default async function AdminLoginPage() {
   const user = await getSessionUser();
@@ -13,9 +13,9 @@ export default async function AdminLoginPage() {
   return (
     <div className="admin-login">
       <section className="adm-login-brand">
-        <p className="eyebrow">Private Atelier</p>
+        <p className="eyebrow">Private Atelier · House Console</p>
         <h1 className="adm-word">AUREVÉ</h1>
-        <p className="adm-sub">Timeless by Design</p>
+        <p className="adm-sub adm-house">HOUSE CONSOLE</p>
         <div className="adm-login-rule" />
         <p className="lede">
           The house console — catalogue, orders, clients and craft,
@@ -29,11 +29,11 @@ export default async function AdminLoginPage() {
       </section>
       <section className="adm-login-form">
         <div className="adm-login-card">
-          <p className="eyebrow">House Console</p>
+          <p className="eyebrow">AUREVÉ · HOUSE CONSOLE</p>
           <h2>Welcome back</h2>
           <p className="muted" style={{ marginBottom: 24 }}>Sign in with your staff account to continue.</p>
           <LoginForm />
-          <p className="adm-login-foot">Staff accounts only · AUREVÉ® Emerald Royal</p>
+          <p className="adm-login-foot">Staff accounts only · AUREVÉ® House Console · Emerald Royal</p>
         </div>
       </section>
     </div>

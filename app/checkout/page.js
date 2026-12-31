@@ -30,7 +30,7 @@ export default async function CheckoutPage() {
           </nav>
           <div style={{ marginTop: '1.6rem' }}><span className="lx-eyebrow on-dark">Secure Checkout</span></div>
           <h1>Almost <em>yours</em></h1>
-          <p className="lx-lead">Five short steps. Cash on Delivery across Pakistan — nothing is charged now.</p>
+          <p className="lx-lead">Four short sections — contact, delivery, payment, review. Cash on Delivery across Pakistan — nothing is charged now.</p>
         </div>
       </section>
       <section className="lx-section tight">

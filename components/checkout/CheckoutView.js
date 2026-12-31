@@ -9,7 +9,10 @@ import {
 import { api, post, toast, fmtPKR, Field, emailOk, phoneOk, titleCase, trackAnalytics } from './ui.js';
 import { ResendVerifyButton } from '@/components/VerifyActions.js';
 
-const STEPS = ['Details', 'Address', 'Shipping', 'Payment', 'Review'];
+/* Four editorial sections. Delivery carries both the address and the
+   shipping method; validation, the email-verification gate, COD,
+   coupons (applied in the bag) and server shipping rates are unchanged. */
+const STEPS = ['Contact', 'Delivery', 'Payment', 'Order Review'];
 const PROVINCES = ['Punjab', 'Sindh', 'Khyber Pakhtunkhwa', 'Balochistan', 'Islamabad Capital Territory', 'Gilgit-Baltistan', 'Azad Jammu & Kashmir'];
 const onlineEnabled = process.env.NEXT_PUBLIC_PAYMENT_ENABLED === '1';
 
@@ -66,7 +69,7 @@ export default function CheckoutView({ user = null, addresses = [] }) {
       if (!address.city.trim()) f.city = 'Enter your city.';
       if (!address.province) f.province = 'Select your province.';
     }
-    if (s === 3 && paymentMethod === 'online' && !onlineEnabled) f.payment = 'Online payment is not configured yet — please choose Cash on Delivery.';
+    if (s === 2 && paymentMethod === 'online' && !onlineEnabled) f.payment = 'Online payment is not configured yet — please choose Cash on Delivery.';
     setFe(f);
     return Object.keys(f).length === 0;
   }
@@ -76,7 +79,7 @@ export default function CheckoutView({ user = null, addresses = [] }) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
   async function placeOrder() {
-    for (let s = 0; s <= 3; s++) if (!validate(s)) { setStep(s); return; }
+    for (let s = 0; s <= 2; s++) if (!validate(s)) { setStep(s); return; }
     setPlacing(true);
     try {
       const data = await post('/api/checkout', {
@@ -120,7 +123,7 @@ export default function CheckoutView({ user = null, addresses = [] }) {
   const needsVerify = !!user && user.role === 'customer' && !user.emailVerified;
 
   return (
-    <div ref={panelRef}>
+    <div ref={panelRef} className="fc-checkout">
       {needsVerify ? (
         <section className="lx-verify-gate" role="alert">
           <span className="mark"><MailWarning size={26} /></span>
@@ -159,8 +162,8 @@ export default function CheckoutView({ user = null, addresses = [] }) {
           <div key={step}>
             {step === 0 && (
               <div>
-                <span className="lx-eyebrow lx-step-anim">Step 1 · Who</span>
-                <h2 className="lx-step-anim" style={{ fontFamily: 'var(--font-display)', fontSize: '2rem', fontWeight: 600, margin: '.6rem 0 1rem' }}>Your Details</h2>
+                <span className="fc-eyebrow lx-step-anim">01 · Contact</span>
+                <div className="fc-section-head"><h2 className="lx-step-anim">Contact</h2></div>
                 {!user
                   ? <p className="lx-step-anim" style={{ color: 'var(--muted-dark)', lineHeight: 1.7, marginBottom: '1.2rem' }}>
                       Checking out as a guest. <a href="/login?next=/checkout" style={{ color: 'var(--gold-muted)', fontWeight: 700 }}>Sign in</a> for faster checkout and order history.
@@ -185,8 +188,8 @@ export default function CheckoutView({ user = null, addresses = [] }) {
             )}
             {step === 1 && (
               <div>
-                <span className="lx-eyebrow lx-step-anim">Step 2 · Where</span>
-                <h2 className="lx-step-anim" style={{ fontFamily: 'var(--font-display)', fontSize: '2rem', fontWeight: 600, margin: '.6rem 0 1rem' }}>Delivery Address</h2>
+                <span className="fc-eyebrow lx-step-anim">02 · Delivery</span>
+                <div className="fc-section-head"><h2 className="lx-step-anim">Delivery</h2><p className="lx-step-anim">Where your timepiece arrives, and how fast it travels — insured, signature on arrival.</p></div>
                 <div className="lx-step-anim">
                   {addresses.length ? (
                     <Field label="Use a saved address" htmlFor="co-saved">
@@ -222,14 +225,8 @@ export default function CheckoutView({ user = null, addresses = [] }) {
                     </select>
                   </Field>
                   <p className="lx-hint">Country: Pakistan · Insured delivery nationwide.</p>
-                </div>
-              </div>
-            )}
-            {step === 2 && (
-              <div>
-                <span className="lx-eyebrow lx-step-anim">Step 3 · How Fast</span>
-                <h2 className="lx-step-anim" style={{ fontFamily: 'var(--font-display)', fontSize: '2rem', fontWeight: 600, margin: '.6rem 0 1.2rem' }}>Shipping Method</h2>
-                <div className="lx-step-anim" role="radiogroup" aria-label="Shipping method">
+                  <div className="fc-subhead lx-step-anim">Shipping Method</div>
+                  <div className="lx-step-anim" role="radiogroup" aria-label="Shipping method">
                   {[
                     ['standard', Truck, 'Standard Delivery', cart.shippingFee ? fmtPKR(standardFee) : 'Complimentary', 'Insured, signature-on-delivery shipping across Pakistan (2–5 working days).'],
                     ['express', Zap, 'Express Delivery', expressFee != null ? fmtPKR(expressFee) : 'Confirmed at order placement', 'Priority handling and the fastest available courier.'],
@@ -257,12 +254,14 @@ export default function CheckoutView({ user = null, addresses = [] }) {
                     ? <p className="lx-alert gold" role="status"><Check size={18} /><span>Your order qualifies for complimentary standard shipping.</span></p>
                     : null}
                 </div>
+
+                </div>
               </div>
             )}
-            {step === 3 && (
+            {step === 2 && (
               <div>
-                <span className="lx-eyebrow lx-step-anim">Step 4 · Payment</span>
-                <h2 className="lx-step-anim" style={{ fontFamily: 'var(--font-display)', fontSize: '2rem', fontWeight: 600, margin: '.6rem 0 1.2rem' }}>Payment</h2>
+                <span className="fc-eyebrow lx-step-anim">03 · Payment</span>
+                <div className="fc-section-head"><h2 className="lx-step-anim">Payment</h2><p className="lx-step-anim">Cash on Delivery across Pakistan — nothing is charged now.</p></div>
                 <div className="lx-step-anim" role="radiogroup" aria-label="Payment method">
                   <label className={`lx-radio-card ${paymentMethod === 'cod' ? 'active' : ''}`}>
                     <input type="radio" name="payment" checked={paymentMethod === 'cod'} onChange={() => setPaymentMethod('cod')} />
@@ -291,17 +290,17 @@ export default function CheckoutView({ user = null, addresses = [] }) {
                 </div>
               </div>
             )}
-            {step === 4 && (
+            {step === 3 && (
               <div>
-                <span className="lx-eyebrow lx-step-anim">Step 5 · Confirm</span>
-                <h2 className="lx-step-anim" style={{ fontFamily: 'var(--font-display)', fontSize: '2rem', fontWeight: 600, margin: '.6rem 0 .8rem' }}>Review Your Order</h2>
+                <span className="fc-eyebrow lx-step-anim">04 · Order Review</span>
+                <div className="fc-section-head"><h2 className="lx-step-anim">Order <em>Review</em></h2></div>
                 <div className="lx-step-anim">
                   {[
-                    ['Customer', `${customer.name} · ${customer.email} · ${customer.phone}`, 0],
+                    ['Contact', `${customer.name} · ${customer.email} · ${customer.phone}`, 0],
                     ['Delivery address', `${address.line1}${address.line2 ? ', ' + address.line2 : ''}, ${address.city}, ${address.province}${address.postalCode ? ' ' + address.postalCode : ''}, Pakistan`, 1],
-                    ['Shipping', titleCase(shippingMethod) + ' delivery', 2],
-                    ['Payment', paymentMethod === 'cod' ? `Cash on Delivery — ${fmtPKR(total)} payable on arrival` : 'Online payment', 3],
-                    ...(note ? [['Note', note, 3]] : []),
+                    ['Shipping', titleCase(shippingMethod) + ' delivery', 1],
+                    ['Payment', paymentMethod === 'cod' ? `Cash on Delivery — ${fmtPKR(total)} payable on arrival` : 'Online payment', 2],
+                    ...(note ? [['Note', note, 2]] : []),
                   ].map(([label, value, s]) => (
                     <div key={label} className="lx-review-block">
                       <div style={{ minWidth: 0 }}><div className="k">{label}</div><div className="v">{value}</div></div>
@@ -341,7 +340,7 @@ export default function CheckoutView({ user = null, addresses = [] }) {
           </div>
         </section>
 
-        <aside className="lx-summary" aria-label="Order summary">
+        <aside className="lx-summary fc-summary" aria-label="Order summary">
           <span className="lx-eyebrow on-dark">Order Summary</span>
           <h2 style={{ marginTop: '.5rem' }}>Your Pieces</h2>
           <div style={{ marginTop: '.8rem' }}>
