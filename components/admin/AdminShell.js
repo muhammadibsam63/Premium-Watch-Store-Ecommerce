@@ -8,27 +8,38 @@ import {
   Warehouse, Image as ImageIcon, ShoppingBag, CreditCard, Truck, TicketPercent,
   Users, Heart, Megaphone, Home, Sparkles, BookOpen, FileText, Star, Mail,
   MessageSquare, UserCog, KeyRound, Bell, ScrollText, Settings, ShieldCheck,
-  Search, Menu, X, LogOut, Activity,
+  Search, Menu, X, LogOut, Activity, PlusCircle, RotateCcw, Images, Quote,
 } from 'lucide-react';
 import { Toasts, toast } from './ui';
 import { ROLE_LABELS } from '@/lib/utils';
 
-/* Sidebar groups (Workstream A spec, exact order): CONTROL CENTER /
-   CATALOGUE / CUSTOMERS / COMMERCE / CONTENT / BUSINESS / SYSTEM.
-   Every pre-existing module stays reachable under a sensible group —
-   customizer (Catalogue), support + wishlist analytics (Customers),
-   marketing + newsletter (Commerce), pages (Content), notifications +
-   admin management + security profile (System). Legacy aliases:
-   /admin/customers highlights Users, /admin/coupons highlights
-   Discounts & Coupons, /admin/content highlights Homepage Management.
-   Items are hidden when the role lacks the permission; target APIs
-   enforce the same permission server-side. */
+/* Sidebar — final structure (Worker A admin modules):
+     CONTROL CENTER  Dashboard / Analytics / Reports
+     CATALOGUE       Products / Add Product / Categories / Collections /
+                     Inventory / Build Your Watch
+     CUSTOMERS       Users / Customer Activity / Reviews / Wishlists
+     COMMERCE        Orders / Payments / Refunds / Shipping /
+                     Discounts & Coupons
+     CONTENT         Homepage Sections / Hero Slides / Banners / Journal /
+                     Testimonials / Newsletter
+     SYSTEM          Admin Users / Roles & Permissions / Notifications /
+                     Audit Logs / Settings
+   Pre-existing modules not in that list stay reachable after the named
+   items in their group (Support, Marketing, Media, Pages, Admin
+   Management, Security) so nothing is orphaned. Legacy aliases:
+   /admin/customers → Users, /admin/coupons → Discounts & Coupons,
+   /admin/content → Homepage Sections, /admin/wishlist-analytics →
+   Wishlists. Items hide when the role lacks the permission; target
+   APIs/pages enforce the same permission server-side. */
 const NAV = [
   ['CONTROL CENTER', [
     ['Dashboard', '/admin', 'dashboard', LayoutDashboard],
+    ['Analytics', '/admin/analytics', 'analytics', BarChart3],
+    ['Reports', '/admin/reports', 'reports', Receipt],
   ]],
   ['CATALOGUE', [
     ['Products', '/admin/products', 'products', Package],
+    ['Add Product', '/admin/products/new', 'products', PlusCircle],
     ['Categories', '/admin/categories', 'categories', FolderTree],
     ['Collections', '/admin/collections', 'collections', Layers],
     ['Inventory', '/admin/inventory', 'inventory', Warehouse],
@@ -38,36 +49,35 @@ const NAV = [
     ['Users', '/admin/users', 'users', Users],
     ['Customer Activity', '/admin/customer-activity', 'customer_activity', Activity],
     ['Reviews', '/admin/reviews', 'reviews', Star],
+    ['Wishlists', '/admin/wishlists', 'wishlists', Heart],
     ['Support Messages', '/admin/support', 'support', MessageSquare],
-    ['Wishlist Analytics', '/admin/wishlist-analytics', 'marketing', Heart],
   ]],
   ['COMMERCE', [
     ['Orders', '/admin/orders', 'orders', ShoppingBag],
     ['Payments', '/admin/payments', 'orders', CreditCard],
+    ['Refunds', '/admin/refunds', 'refunds', RotateCcw],
     ['Shipping', '/admin/shipping', 'shipping', Truck],
     ['Discounts & Coupons', '/admin/discounts', 'discounts', TicketPercent],
     ['Marketing Campaigns', '/admin/marketing', 'marketing', Megaphone],
-    ['Newsletter', '/admin/newsletter', 'newsletter', Mail],
   ]],
   ['CONTENT', [
-    ['Homepage Management', '/admin/homepage-studio', 'content', Home],
-    ['Journal', '/admin/journal', 'content', BookOpen],
+    ['Homepage Sections', '/admin/homepage-studio', 'content', Home],
+    ['Hero Slides', '/admin/hero-slides', 'content', Images],
     ['Banners', '/admin/banners', 'content', Sparkles],
+    ['Journal', '/admin/journal', 'content', BookOpen],
+    ['Testimonials', '/admin/testimonials', 'reviews', Quote],
+    ['Newsletter', '/admin/newsletter', 'newsletter', Mail],
     ['Media Library', '/admin/media', 'media', ImageIcon],
     ['Pages', '/admin/pages', 'content', FileText],
   ]],
-  ['BUSINESS', [
-    ['Analytics', '/admin/analytics', 'analytics', BarChart3],
-    ['Reports', '/admin/reports', 'reports', Receipt],
-  ]],
   ['SYSTEM', [
     ['Admin Users', '/admin/staff', 'staff', UserCog],
-    ['Admin Management', '/admin/admin-management', 'staff', ShieldCheck],
     ['Roles & Permissions', '/admin/roles', 'staff', KeyRound],
-    ['Activity Logs', '/admin/logs', 'logs', ScrollText],
     ['Notifications', '/admin/notifications', 'notifications', Bell],
-    ['Admin Profile & Security', '/admin/security', 'security', ShieldCheck],
+    ['Audit Logs', '/admin/logs', 'logs', ScrollText],
     ['Settings', '/admin/settings', 'settings', Settings],
+    ['Admin Management', '/admin/admin-management', 'staff', ShieldCheck],
+    ['Admin Profile & Security', '/admin/security', 'security', ShieldCheck],
   ]],
 ];
 
@@ -109,7 +119,7 @@ export default function AdminShell({ user, perms, bellCount, children }) {
   const can = (p) => perms.includes('*') || perms.includes(p);
   const ALIASES = {
     '/admin/coupons': '/admin/discounts', '/admin/content': '/admin/homepage-studio',
-    '/admin/customers': '/admin/users',
+    '/admin/customers': '/admin/users', '/admin/wishlist-analytics': '/admin/wishlists',
   };
   const isActive = (href) => {
     const [path, frag] = href.split('#');
@@ -119,7 +129,13 @@ export default function AdminShell({ user, perms, bellCount, children }) {
     if (path === '/admin') return pathname === '/admin';
     /* Plain item yields to its hash sibling when a hash is present. */
     if (pathname === path && hash) return false;
-    return pathname === path || pathname.startsWith(path + '/');
+    if (pathname === path) return true;
+    /* Nested route highlights its parent, unless a sibling nav item is
+       the exact page (e.g. /admin/products/new → Add Product, not Products). */
+    if (pathname.startsWith(path + '/')) {
+      return !NAV.some(([, items]) => items.some(([, h]) => h.split('#')[0] === pathname));
+    }
+    return false;
   };
   const current = NAV.flatMap(([group, items]) => items.map((i) => [...i, group])).find(([, href]) => isActive(href));
   const title = current?.[0] || 'Admin';

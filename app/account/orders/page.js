@@ -4,7 +4,7 @@ import { StatusBadge } from '@/components/checkout/ui.js';
 import { fmtDate, ownOrders, paymentState } from '@/components/account/accountLib.js';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'My Orders — AUREVÉ' };
+export const metadata = { title: 'My Orders' };
 
 export default async function OrdersPage() {
   const user = await getSessionUser();

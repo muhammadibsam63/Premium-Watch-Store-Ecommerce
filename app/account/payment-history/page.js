@@ -3,7 +3,7 @@ import { fmtPKR } from '@/lib/utils.js';
 import { fmtDate, paymentHistory, titleCase } from '@/components/account/accountLib.js';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Payment History — AUREVÉ' };
+export const metadata = { title: 'Payment History' };
 
 export default async function PaymentHistoryPage() {
   const user = await getSessionUser();

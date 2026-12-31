@@ -6,7 +6,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
   Heart, ShoppingBag, Zap, X, ChevronLeft, ChevronRight, Maximize2, Truck,
   ShieldCheck, RotateCcw, Star, ZoomIn, Check, Gem, Droplets, Cog, Lock,
-  Scale, Plus, Rotate3d,
+  Scale, Plus, Rotate3d, Sparkles,
 } from 'lucide-react';
 import { fmtPKR, productPrice, discountPct } from '@/lib/utils';
 import { useStore, api } from './StoreProvider';
@@ -15,8 +15,8 @@ import ProductCard, { readCompare, toggleCompare, COMPARE_EVENT } from './Produc
 const titleCase = (s) => String(s || '').replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
 const SWATCH_WORDS = [
-  [/emerald|green|forest/, '#073B2E'], [/black|onyx|noir/, '#151A17'], [/ivory|cream|white|pearl/, '#F1E8D6'],
-  [/champagne|gold/, '#C9A85C'], [/rose/, '#B76E5D'], [/navy|blue|midnight|azure/, '#1B2A4A'],
+  [/emerald|green|forest/, '#052B21'], [/black|onyx|noir/, '#07120F'], [/ivory|cream|white|pearl/, '#F2E9D8'],
+  [/champagne|gold/, '#C9A75D'], [/rose/, '#B76E5D'], [/navy|blue|midnight|azure/, '#1B2A4A'],
   [/brown|tan|cognac|chestnut|sand/, '#6B4226'], [/silver|grey|gray|steel/, '#B9BEC4'],
   [/burgundy|wine|red/, '#5C1A24'], [/purple|plum/, '#3E2A4A'],
 ];
@@ -339,6 +339,7 @@ export default function ProductDetail({
   const materialChips = [
     f('caseMaterial') && [Gem, f('caseMaterial')],
     product.movement && [Cog, product.movement],
+    product.glass && [Sparkles, product.glass],
     product.waterResistance && [Droplets, product.waterResistance],
   ].filter(Boolean);
 
@@ -538,6 +539,29 @@ export default function ProductDetail({
                   )}
                 </div>
               ))}
+              {!attrGroups.some((g) => g.field === 'strapMaterial' || g.field === 'strapColor')
+                && (f('strapMaterial') || f('strapColor')) && (
+                <div className="lx-attr-group lx-pd-anim">
+                  <p className="lx-variant-label">Strap — <b>{[f('strapColor'), f('strapMaterial')].filter(Boolean).join(' ')}</b></p>
+                  <span className="lx-attr-static">
+                    {swatchFor(f('strapColor')) && (
+                      <span className="lx-variant-swatch" style={{ background: swatchFor(f('strapColor')) }} aria-hidden="true" />
+                    )}
+                    {[f('strapColor'), f('strapMaterial')].filter(Boolean).join(' ')} · fitted as shown
+                  </span>
+                </div>
+              )}
+              {!attrGroups.some((g) => g.field === 'dialColor') && f('dialColor') && (
+                <div className="lx-attr-group lx-pd-anim">
+                  <p className="lx-variant-label">Dial Colour — <b>{f('dialColor')}</b></p>
+                  <span className="lx-attr-static">
+                    {swatchFor(f('dialColor')) && (
+                      <span className="lx-variant-swatch" style={{ background: swatchFor(f('dialColor')) }} aria-hidden="true" />
+                    )}
+                    {f('dialColor')}
+                  </span>
+                </div>
+              )}
               {variant?.label && (
                 <p className="lx-hint lx-pd-anim" style={{ marginTop: '1rem' }}>
                   Selected configuration: <b>{variant.label}</b> · Ref. {variant.sku}
@@ -822,6 +846,54 @@ export default function ProductDetail({
               )}
             </div>
           </div>
+
+          {/* ── Product FAQ — answers are the published house policy ── */}
+          <section className="lx-faq lx-scroll-anim" aria-label={`Questions about the ${product.name}`}>
+            <div className="lx-rail-head">
+              <div>
+                <span className="lx-eyebrow">Before You Decide</span>
+                <h2>Questions, <em>Answered Plainly</em></h2>
+              </div>
+              <Link className="lx-btn ghost sm" href="/faq">All Questions</Link>
+            </div>
+            <div className="lx-spec-groups">
+              {[
+                ['How long will delivery take, and what does it cost?',
+                  <>Orders are prepared within 1 working day and delivered insured in <b>2–5 working days</b> nationwide
+                    (estimated <b>{deliveryWindow}</b> for an order placed today), with signature on arrival.
+                    Standard shipping is PKR 2,500, express PKR 6,000, and standard shipping is complimentary on
+                    orders above PKR 300,000. <Link href="/shipping-policy">Shipping policy</Link></>],
+                ['Can I pay when the watch arrives?',
+                  <>Yes — <b>Cash on Delivery</b> is available across Pakistan. Nothing is charged now; you pay in cash
+                    when your timepiece is handed to you. Please keep your phone reachable, as our courier confirms
+                    before arrival. Online card payment is not available yet.</>],
+                ['What if it is not right for me?',
+                  <>Unworn pieces in their original presentation case, with warranty card and protective films intact,
+                    may be returned within <b>14 days</b> of delivery for a full refund. Refunds are issued within
+                    5–7 working days of inspection (bank transfer for Cash on Delivery orders).
+                    <Link href="/return-policy"> Return policy</Link></>],
+                ['What does the warranty cover?',
+                  <>{product.warranty || 'Every AUREVÉ watch carries a 2-year international warranty'} covering movement
+                    and manufacturing defects from the date of purchase, including water-resistance failure within
+                    the rated specification{product.waterResistance ? <> ({product.waterResistance} on this reference)</> : null}.
+                    Accidental damage, misuse, unauthorised repairs and normal strap wear are not covered.
+                    <Link href="/warranty"> Warranty details</Link></>],
+                ...(product.glass ? [[
+                  'What crystal protects the dial?',
+                  <>{product.glass} — fitted over the dial and inspected before the piece is sealed in its
+                    presentation case with warranty card and care guide.</>,
+                ]] : []),
+                ['Is the piece in the photographs the exact specification I receive?',
+                  <>Catalogue photography is illustrative of the reference; the specification record on this page is
+                    taken from this piece itself, and final specifications are confirmed on your order before dispatch.</>],
+              ].map(([q, a], i) => (
+                <details key={q} className="lx-spec-group" open={i === 0}>
+                  <summary>{q}<span className="plus" aria-hidden="true"><Plus size={16} /></span></summary>
+                  <div className="body"><p>{a}</p></div>
+                </details>
+              ))}
+            </div>
+          </section>
 
           {/* Frequently bought together — real order co-purchase data only */}
           {frequentlyBought.length > 0 && (

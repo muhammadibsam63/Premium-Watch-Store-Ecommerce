@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import ContactForm from '@/components/ContactForm';
 import { Reveal } from '@/components/Motion';
-import { Mail, MessageCircle, Instagram, Clock } from 'lucide-react';
+const Fa = ({ c, s = 16 }) => <i className={c} aria-hidden="true" style={{ fontSize: s, lineHeight: 1, flex: 'none' }} />;
 export const metadata = { title: 'Contact', description: 'Contact AUREVÉ WATCHES by email, WhatsApp or Instagram.' };
 export default function ContactPage() {
   return (
@@ -27,22 +27,22 @@ export default function ContactPage() {
                   Three doors, <em className="lx-serif-i">one house</em>
                 </h2>
                 <a className="lx-contact-card" href="https://wa.me/923228742404" target="_blank" rel="noreferrer">
-                  <span className="fi"><MessageCircle size={22} /></span>
+                  <span className="fi"><Fa c="fa-brands fa-whatsapp" s={24} /></span>
                   <span><strong>WhatsApp</strong>
                     <p><b>03228742404</b> — fastest response, sizing photos welcome.</p></span>
                 </a>
                 <a className="lx-contact-card" href="mailto:muhammadibsam63@gmail.com">
-                  <span className="fi"><Mail size={22} /></span>
+                  <span className="fi"><Fa c="fa-regular fa-envelope" s={21} /></span>
                   <span><strong>Email</strong>
                     <p><b>muhammadibsam63@gmail.com</b> — for orders, warranty and press.</p></span>
                 </a>
                 <a className="lx-contact-card" href="https://www.instagram.com/muhammad_ibsam_09/" target="_blank" rel="noreferrer">
-                  <span className="fi"><Instagram size={22} /></span>
+                  <span className="fi"><Fa c="fa-brands fa-instagram" s={22} /></span>
                   <span><strong>Instagram</strong>
                     <p><b>@muhammad_ibsam_09</b> — new references and atelier notes.</p></span>
                 </a>
                 <div className="lx-contact-card">
-                  <span className="fi"><Clock size={22} /></span>
+                  <span className="fi"><Fa c="fa-regular fa-clock" s={21} /></span>
                   <span><strong>Response Time</strong>
                     <p>Within one working day, every day the atelier bench is lit.</p></span>
                 </div>

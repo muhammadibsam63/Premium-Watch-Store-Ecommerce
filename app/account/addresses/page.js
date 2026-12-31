@@ -5,7 +5,7 @@ import { serialize } from '@/lib/data.js';
 import AddressesManager from '@/components/account/AddressesManager.js';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'My Addresses — AUREVÉ' };
+export const metadata = { title: 'My Addresses' };
 export default async function AddressesPage() {
   const user = await getSessionUser();
   if (!user) return null;

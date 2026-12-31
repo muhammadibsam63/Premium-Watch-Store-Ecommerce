@@ -189,7 +189,7 @@ export function SignupForm() {
   return (
     <form onSubmit={submit} noValidate>
       <FormError msg={err} />
-      <Field label="Full name" error={fe.name}><input className="input" autoComplete="name" value={v.name} aria-invalid={!!fe.name || undefined} onChange={(e) => set('name')(e.target.value)} placeholder="Your full name" /></Field>
+      <Field label="Full name" error={fe.name}><input id="signup-name" className="input" autoComplete="name" value={v.name} aria-invalid={!!fe.name || undefined} onChange={(e) => set('name')(e.target.value)} placeholder="Your full name" /></Field>
       <div className="field">
         <label className="label" htmlFor="signup-email">Email address</label>
         <input id="signup-email" className="input" type="email" autoComplete="email" aria-invalid={!!fe.email || undefined}
@@ -199,12 +199,12 @@ export function SignupForm() {
           placeholder="you@example.com" />
         {fe.email ? <p className="field-error" id="signup-email-error" role="alert">{fe.email}</p> : null}
       </div>
-      <Field label="Phone (optional)" error={fe.phone}><input className="input" type="tel" autoComplete="tel" value={v.phone} aria-invalid={!!fe.phone || undefined} onChange={(e) => set('phone')(e.target.value)} placeholder="+92 3XX XXXXXXX" /></Field>
+      <Field label="Phone (optional)" error={fe.phone}><input id="signup-phone" className="input" type="tel" inputMode="tel" autoComplete="tel" value={v.phone} aria-invalid={!!fe.phone || undefined} onChange={(e) => set('phone')(e.target.value)} placeholder="+92 3XX XXXXXXX" /></Field>
       <Field label="Password" error={fe.password}>
-        <PasswordInput value={v.password} onChange={set('password')} autoComplete="new-password" invalid={!!fe.password} />
+        <PasswordInput id="signup-password" value={v.password} onChange={set('password')} autoComplete="new-password" invalid={!!fe.password} />
         <StrengthMeter pw={v.password} />
       </Field>
-      <Field label="Confirm password" error={fe.confirm}><PasswordInput value={v.confirm} onChange={set('confirm')} autoComplete="new-password" invalid={!!fe.confirm} /></Field>
+      <Field label="Confirm password" error={fe.confirm}><PasswordInput id="signup-confirm" value={v.confirm} onChange={set('confirm')} autoComplete="new-password" invalid={!!fe.confirm} /></Field>
       <label className="authx-check" style={{ marginTop: 8 }}>
         <input type="checkbox" checked={v.terms} aria-invalid={!!fe.terms || undefined}
           onChange={(e) => { set('terms')(e.target.checked); if (fe.terms) setFe((s) => ({ ...s, terms: '' })); }} />
@@ -303,8 +303,8 @@ export function ResetForm() {
   return (
     <form onSubmit={submit} noValidate>
       <FormError msg={err} />
-      <Field label="New password" error={fe.pw}><PasswordInput value={pw} onChange={setPw} autoComplete="new-password" invalid={!!fe.pw} /><StrengthMeter pw={pw} /></Field>
-      <Field label="Confirm new password" error={fe.confirm}><PasswordInput value={confirm} onChange={setConfirm} autoComplete="new-password" invalid={!!fe.confirm} /></Field>
+      <Field label="New password" error={fe.pw}><PasswordInput id="reset-password" value={pw} onChange={setPw} autoComplete="new-password" invalid={!!fe.pw} /><StrengthMeter pw={pw} /></Field>
+      <Field label="Confirm new password" error={fe.confirm}><PasswordInput id="reset-confirm" value={confirm} onChange={setConfirm} autoComplete="new-password" invalid={!!fe.confirm} /></Field>
       <Submit busy={busy} busyLabel="Updating…">Set New Password</Submit>
       <p className="authx-alt">Link expired? <a href="/forgot-password" className="gold-link">Request another</a></p>
     </form>

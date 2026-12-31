@@ -79,6 +79,7 @@ const BADGE = {
   cancelled: 'badge-red', rejected: 'badge-red', suspended: 'badge-red', failed: 'badge-red', archived: 'badge-red',
   hidden: 'badge-red', refunded: 'badge-red', returned: 'badge-red', unsubscribed: 'badge-red',
   pending: 'badge-gold', draft: 'badge-gold', new: 'badge-gold', low: 'badge-gold', cod_pending: 'badge-gold',
+  requested: 'badge-gold', read: 'badge-green', featured: 'badge-green',
 };
 export function Badge({ value }) {
   const v = String(value ?? '—');

@@ -2,10 +2,12 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import {
-  Search, User, Heart, ShoppingBag, Menu, X, ChevronDown, Minus, Plus, Trash2,
-  Home, Grid3X3, Watch, Truck, Gem, ShieldCheck, Headset, ArrowRight, Instagram, MessageCircle, Mail,
-} from 'lucide-react';
+/* Font Awesome (self-hosted via @fortawesome/fontawesome-free in layout) —
+   one icon system across header/footer/account/auth. */
+const Fa = ({ c, s = 16, className }) => (
+  <i className={`${c}${className ? ` ${className}` : ''}`} aria-hidden="true"
+    style={{ fontSize: s, lineHeight: 1, flex: 'none' }} />
+);
 import Logo from './Logo';
 import gsap from 'gsap';
 import { useStore, api } from './StoreProvider';
@@ -36,16 +38,16 @@ const CARE_LINKS = [
 /* Blueprint announcement rotation. An admin-set announcement text (Admin →
    Content) is prepended to this rotation; clearing it restores these four. */
 const DEFAULT_NOTICES = [
-  [Truck, 'Complimentary Shipping Across Pakistan'],
-  [Gem, 'Authentic Luxury Timepieces'],
-  [ShieldCheck, 'Secure Checkout'],
-  [Headset, 'Dedicated Customer Support'],
+  ['fa-solid fa-truck-fast', 'Complimentary Shipping Across Pakistan'],
+  ['fa-solid fa-gem', 'Authentic Luxury Timepieces'],
+  ['fa-solid fa-shield-halved', 'Secure Checkout'],
+  ['fa-solid fa-headset', 'Dedicated Customer Support'],
 ];
 
 function AnnouncementBar({ announcement }) {
   const adminText = announcement?.text ? announcement.text.trim() : null;
   const notices = adminText
-    ? [[Gem, adminText], ...DEFAULT_NOTICES.filter(([, t]) => t.toLowerCase() !== adminText.toLowerCase())]
+    ? [['fa-solid fa-gem', adminText], ...DEFAULT_NOTICES.filter(([, t]) => t.toLowerCase() !== adminText.toLowerCase())]
     : DEFAULT_NOTICES;
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -56,13 +58,13 @@ function AnnouncementBar({ announcement }) {
     return () => clearInterval(t);
   }, [notices.length, paused]);
   if (announcement?.visible === false || announcement?.enabled === false) return null;
-  const [Icon, text] = notices[i % notices.length];
+  const [iconClass, text] = notices[i % notices.length];
   return (
     <div className="announce" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
       <div className="announce-inner">
         <span className="announce-side" aria-hidden="true">EST. IN EMERALD</span>
         <p className="announce-msg" key={text}>
-          <Icon size={14} aria-hidden="true" />
+          <Fa c={iconClass} s={13} />
           <span>{text}</span>
         </p>
         <span className="announce-side announce-side-r" aria-hidden="true">
@@ -125,7 +127,7 @@ export default function Header({ announcement }) {
       >
         <div className="nav">
           <div className="nav-inner">
-            <button className="icon-btn nav-burger" onClick={() => setMobile(true)} aria-label="Open menu" aria-expanded={mobile}><Menu size={21} /></button>
+            <button className="icon-btn nav-burger" onClick={() => setMobile(true)} aria-label="Open menu" aria-expanded={mobile}><Fa c="fa-solid fa-bars" s={19} /></button>
             <Link href="/" aria-label="AUREVÉ home" className="nav-logo"><Logo light /></Link>
             <nav className="nav-links" aria-label="Primary">
               {navLink('Home', '/')}
@@ -133,25 +135,25 @@ export default function Header({ announcement }) {
                 className={mega === 'shop' || isActive('/shop') || isActive('/categories') ? 'active' : ''}
                 onMouseEnter={() => setMega('shop')} onFocus={() => setMega('shop')}
                 onClick={() => router.push('/shop')} aria-haspopup="true" aria-expanded={mega === 'shop'}
-              >Shop <ChevronDown size={13} className="nav-chev" /></button>
+              >Shop <Fa c="fa-solid fa-chevron-down" s={10} className="nav-chev" /></button>
               <button
                 className={mega === 'collections' || isActive('/collections') ? 'active' : ''}
                 onMouseEnter={() => setMega('collections')} onFocus={() => setMega('collections')}
                 onClick={() => router.push('/collections')} aria-haspopup="true" aria-expanded={mega === 'collections'}
-              >Collections <ChevronDown size={13} className="nav-chev" /></button>
+              >Collections <Fa c="fa-solid fa-chevron-down" s={10} className="nav-chev" /></button>
               {navLink('Build Your Watch', '/build-your-watch')}
               {navLink('Journal', '/journal')}
               {navLink('About', '/about')}
             </nav>
             <div className="nav-actions">
-              <button className="icon-btn" onClick={() => setSearchOpen(true)} aria-label="Search"><Search size={19} /></button>
-              <Link className={`icon-btn ${isActive('/account') ? 'active' : ''}`} href="/account" aria-label="Account"><User size={19} /></Link>
+              <button className="icon-btn" onClick={() => setSearchOpen(true)} aria-label="Search"><Fa c="fa-solid fa-magnifying-glass" s={17} /></button>
+              <Link className={`icon-btn ${isActive('/account') ? 'active' : ''}`} href="/account" aria-label="Account"><Fa c="fa-regular fa-user" s={17} /></Link>
               <Link className={`icon-btn ${isActive('/wishlist') ? 'active' : ''}`} href="/wishlist" aria-label="Wishlist">
-                <Heart size={19} />
+                <Fa c="fa-regular fa-heart" s={17} />
                 {wishCount > 0 && <span className="count-badge" key={`w${wishCount}`}>{wishCount}</span>}
               </Link>
               <button className="icon-btn nav-bag" onClick={() => setCartOpen(true)} aria-label={`Open bag, ${cartCount} items`}>
-                <ShoppingBag size={19} />
+                <Fa c="fa-solid fa-bag-shopping" s={17} />
                 {cartCount > 0 && <span className="count-badge" key={`c${cartCount}`}>{cartCount}</span>}
               </button>
             </div>
@@ -167,11 +169,11 @@ export default function Header({ announcement }) {
                   <div className="mega-collections">
                     {COLLECTION_LINKS.map(([label, href, tag, image]) => (
                       <Link key={href} href={href} onClick={() => setMega(null)} className="mega-collection">
-                        <img src={image} alt="" loading="lazy" aria-hidden="true" />
+                        <img src={image} alt="" loading="lazy" decoding="async" aria-hidden="true" />
                         <span className="mega-collection-body">
                           <strong>{label}</strong><span>{tag}</span>
                         </span>
-                        <ArrowRight size={15} aria-hidden="true" />
+                        <Fa c="fa-solid fa-arrow-right" s={13} />
                       </Link>
                     ))}
                   </div>
@@ -181,7 +183,7 @@ export default function Header({ announcement }) {
                   <span className="mega-feature-body">
                     <span className="eyebrow">Limited Editions</span>
                     <strong>Numbered. Finite. Yours.</strong>
-                    <span className="mega-feature-cta">Discover <ArrowRight size={14} /></span>
+                    <span className="mega-feature-cta">Discover <Fa c="fa-solid fa-arrow-right" s={11} /></span>
                   </span>
                 </Link>
               </>
@@ -208,7 +210,7 @@ export default function Header({ announcement }) {
                   <span className="mega-feature-body">
                     <span className="eyebrow">Signature</span>
                     <strong>Emerald Royal</strong>
-                    <span className="mega-feature-cta">Explore the Collection <ArrowRight size={14} /></span>
+                    <span className="mega-feature-cta">Explore the Collection <Fa c="fa-solid fa-arrow-right" s={11} /></span>
                   </span>
                 </Link>
               </>
@@ -222,15 +224,15 @@ export default function Header({ announcement }) {
         <aside className="panel" aria-label="Menu">
           <div className="mobile-head">
             <Logo light />
-            <button className="icon-btn" onClick={() => setMobile(false)} aria-label="Close menu"><X size={20} /></button>
+            <button className="icon-btn" onClick={() => setMobile(false)} aria-label="Close menu"><Fa c="fa-solid fa-xmark" s={19} /></button>
           </div>
           <button className="mobile-search" onClick={() => { setMobile(false); setSearchOpen(true); }}>
-            <Search size={17} /> Search watches, collections…
+            <Fa c="fa-solid fa-magnifying-glass" s={15} /> Search watches, collections…
           </button>
           <nav className="mobile-nav" aria-label="Mobile">
             {[['Home', '/'], ['Shop', '/shop'], ['Collections', '/collections'], ['Build Your Watch', '/build-your-watch'], ['Journal', '/journal'], ['About', '/about']].map(([l, h], i) => (
               <Link key={h} href={h} onClick={() => setMobile(false)} className={isActive(h) ? 'active' : ''} style={{ transitionDelay: mobile ? `${0.05 + i * 0.045}s` : '0s' }}>
-                <span>{l}</span><ArrowRight size={17} />
+                <span>{l}</span><Fa c="fa-solid fa-arrow-right" s={15} />
               </Link>
             ))}
           </nav>
@@ -240,9 +242,9 @@ export default function Header({ announcement }) {
             ))}
           </div>
           <div className="mobile-foot">
-            <a href="https://wa.me/923228742404" target="_blank" rel="noreferrer"><MessageCircle size={16} /> 03228742404</a>
-            <a href="mailto:muhammadibsam63@gmail.com"><Mail size={16} /> muhammadibsam63@gmail.com</a>
-            <a href="https://www.instagram.com/muhammad_ibsam_09/" target="_blank" rel="noreferrer"><Instagram size={16} /> @muhammad_ibsam_09</a>
+            <a href="https://wa.me/923228742404" target="_blank" rel="noreferrer"><Fa c="fa-brands fa-whatsapp" s={17} /> 03228742404</a>
+            <a href="mailto:muhammadibsam63@gmail.com"><Fa c="fa-regular fa-envelope" s={15} /> muhammadibsam63@gmail.com</a>
+            <a href="https://www.instagram.com/muhammad_ibsam_09/" target="_blank" rel="noreferrer"><Fa c="fa-brands fa-instagram" s={16} /> @muhammad_ibsam_09</a>
           </div>
         </aside>
       </div>
@@ -257,33 +259,33 @@ export default function Header({ announcement }) {
               <span className="eyebrow">AUREVÉ®</span>
               <h3>Your Bag {cartCount > 0 && <span className="gold">({cartCount})</span>}</h3>
             </div>
-            <button className="icon-btn" onClick={() => setCartOpen(false)} aria-label="Close bag"><X size={20} /></button>
+            <button className="icon-btn" onClick={() => setCartOpen(false)} aria-label="Close bag"><Fa c="fa-solid fa-xmark" s={19} /></button>
           </div>
           <div className="drawer-body">
             {!cart?.items?.filter((i) => !i.savedForLater).length ? (
               <div className="empty drawer-empty">
-                <ShoppingBag size={38} />
+                <Fa c="fa-solid fa-bag-shopping" s={34} />
                 <h3>Your bag is empty</h3>
                 <p>Discover the Emerald Royal collection — composed to be kept for decades.</p>
                 <Link className="btn btn-gold" href="/shop" onClick={() => setCartOpen(false)}>Explore Watches</Link>
               </div>
             ) : cart.items.filter((i) => !i.savedForLater).map((item) => (
               <div className="cart-line" key={item._id}>
-                {item.image && <img src={item.image} alt={item.name} />}
+                {item.image && <img src={item.image} alt={item.name} loading="lazy" decoding="async" />}
                 <div className="cart-line-body">
                   <strong>{item.name}</strong>
                   <div className="small muted">{item.variantLabel || (item.customConfig ? 'Custom configuration' : '')}</div>
                   <div className="cart-line-row">
                     <span className="qty-ctrl">
-                      <button aria-label="Decrease quantity" onClick={() => cartAction({ action: 'update', itemId: item._id, qty: item.qty - 1 })}><Minus size={14} /></button>
+                      <button aria-label="Decrease quantity" onClick={() => cartAction({ action: 'update', itemId: item._id, qty: item.qty - 1 })}><Fa c="fa-solid fa-minus" s={12} /></button>
                       <span>{item.qty}</span>
-                      <button aria-label="Increase quantity" onClick={() => cartAction({ action: 'update', itemId: item._id, qty: item.qty + 1 })}><Plus size={14} /></button>
+                      <button aria-label="Increase quantity" onClick={() => cartAction({ action: 'update', itemId: item._id, qty: item.qty + 1 })}><Fa c="fa-solid fa-plus" s={12} /></button>
                     </span>
                     <span className="price">{fmtPKR(item.lineTotal ?? item.unitPrice * item.qty)}</span>
                   </div>
                   {item.available === false && <div className="field-error">Stock changed — please adjust quantity.</div>}
                 </div>
-                <button className="icon-btn cart-remove" aria-label={`Remove ${item.name}`} onClick={() => cartAction({ action: 'remove', itemId: item._id })}><Trash2 size={16} /></button>
+                <button className="icon-btn cart-remove" aria-label={`Remove ${item.name}`} onClick={() => cartAction({ action: 'remove', itemId: item._id })}><Fa c="fa-regular fa-trash-can" s={15} /></button>
               </div>
             ))}
           </div>
@@ -293,20 +295,20 @@ export default function Header({ announcement }) {
               {cart.discount > 0 && <div className="summary-row"><span>Discount</span><strong className="gold">-{fmtPKR(cart.discount)}</strong></div>}
               <div className="summary-row"><span>Shipping</span><strong>{cart.shippingFee === 0 ? 'Complimentary' : fmtPKR(cart.shippingFee)}</strong></div>
               <div className="summary-row total"><span>Total</span><span>{fmtPKR(cart.total)}</span></div>
-              <Link className="btn btn-gold btn-block" href="/checkout" onClick={() => setCartOpen(false)}>Proceed to Checkout <ArrowRight size={15} /></Link>
+              <Link className="btn btn-gold btn-block" href="/checkout" onClick={() => setCartOpen(false)}>Proceed to Checkout <Fa c="fa-solid fa-arrow-right" s={13} /></Link>
               <Link className="btn btn-ghost btn-block" href="/cart" onClick={() => setCartOpen(false)}>View Bag</Link>
-              <p className="drawer-secure"><ShieldCheck size={14} /> Secure checkout · Cash on Delivery available</p>
+              <p className="drawer-secure"><Fa c="fa-solid fa-shield-halved" s={13} /> Secure checkout · Cash on Delivery available</p>
             </div>
           )}
         </aside>
       </div>
 
       <nav className="bottom-nav" aria-label="Mobile">
-        <Link href="/" className={isActive('/') ? 'active' : ''}><Home size={20} />Home</Link>
-        <Link href="/shop" className={isActive('/shop') ? 'active' : ''}><Grid3X3 size={20} />Shop</Link>
-        <Link href="/build-your-watch" className={isActive('/build-your-watch') ? 'active' : ''}><Watch size={20} />Build</Link>
-        <Link href="/wishlist" className={isActive('/wishlist') ? 'active' : ''}><Heart size={20} />Wishlist{wishCount > 0 && <span className="count-badge">{wishCount}</span>}</Link>
-        <Link href="/account" className={isActive('/account') ? 'active' : ''}><User size={20} />Account</Link>
+        <Link href="/" className={isActive('/') ? 'active' : ''}><Fa c="fa-solid fa-house" s={18} />Home</Link>
+        <Link href="/shop" className={isActive('/shop') ? 'active' : ''}><Fa c="fa-solid fa-border-all" s={18} />Shop</Link>
+        <Link href="/build-your-watch" className={isActive('/build-your-watch') ? 'active' : ''}><Fa c="fa-regular fa-clock" s={18} />Build</Link>
+        <Link href="/wishlist" className={isActive('/wishlist') ? 'active' : ''}><Fa c="fa-regular fa-heart" s={18} />Wishlist{wishCount > 0 && <span className="count-badge">{wishCount}</span>}</Link>
+        <Link href="/account" className={isActive('/account') ? 'active' : ''}><Fa c="fa-regular fa-user" s={18} />Account</Link>
       </nav>
     </>
   );
@@ -342,10 +344,10 @@ function SearchOverlay({ close }) {
       <div className="search-box" onClick={(e) => e.stopPropagation()}>
         <div className="search-head">
           <span className="eyebrow">Search the Atelier</span>
-          <button className="icon-btn" type="button" onClick={close} aria-label="Close search"><X size={20} /></button>
+          <button className="icon-btn" type="button" onClick={close} aria-label="Close search"><Fa c="fa-solid fa-xmark" s={19} /></button>
         </div>
         <form onSubmit={submit} className="search-form">
-          <Search size={20} className="search-form-icon" aria-hidden="true" />
+          <Fa c="fa-solid fa-magnifying-glass" s={18} className="search-form-icon" />
           <input autoFocus value={q} onChange={(e) => onChange(e.target.value)} placeholder="Search watches, collections, movements…" aria-label="Search products" />
           <button className="btn btn-gold" type="submit">Search</button>
         </form>
@@ -371,7 +373,7 @@ function SearchOverlay({ close }) {
           {loading && <p className="muted search-note">Searching the atelier…</p>}
           {results.map((p) => (
             <Link key={p.slug} href={`/product/${p.slug}`} className="search-result" onClick={close}>
-              {p.images?.[0]?.url && <img src={p.images[0].url} alt={p.name} />}
+              {p.images?.[0]?.url && <img src={p.images[0].url} alt={p.name} loading="lazy" decoding="async" />}
               <span className="search-result-body">
                 <strong>{p.name}</strong>
                 <span className="small muted">{[p.movement, p.caseSize].filter(Boolean).join(' · ')}</span>

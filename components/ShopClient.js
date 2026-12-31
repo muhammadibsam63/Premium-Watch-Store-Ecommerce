@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import {
   SlidersHorizontal, X, Scale, Search, LayoutGrid, Rows3, Star, SearchX,
-  ShoppingBag, ArrowDownWideNarrow,
+  ShoppingBag, ArrowDownWideNarrow, ChevronDown,
 } from 'lucide-react';
 import ProductCard, { readCompare, writeCompare, COMPARE_EVENT, COMPARE_MAX } from './ProductCard';
 import { fmtPKR, productPrice } from '@/lib/utils';
@@ -14,8 +14,8 @@ const PAGE = 12; // load-more batch — catalogue scales past 70 pieces
 
 /* Dial/strap colour words → honest swatch dots (visual aid only) */
 const SWATCHES = [
-  [/emerald|green|forest/, '#073B2E'], [/black|onyx|noir/, '#151A17'], [/ivory|cream|white|pearl/, '#F1E8D6'],
-  [/champagne|gold/, '#C9A85C'], [/rose/, '#B76E5D'], [/navy|blue|midnight|azure/, '#1B2A4A'],
+  [/emerald|green|forest/, '#052B21'], [/black|onyx|noir/, '#07120F'], [/ivory|cream|white|pearl/, '#F2E9D8'],
+  [/champagne|gold/, '#C9A75D'], [/rose/, '#B76E5D'], [/navy|blue|midnight|azure/, '#1B2A4A'],
   [/burgundy|wine|red|oxblood/, '#5C1A24'], [/brown|tan|cognac|chocolate|chestnut|sand/, '#6B4226'],
   [/silver|grey|gray|steel|platinum/, '#B9BEC4'], [/purple|plum/, '#3E2A4A'], [/teal/, '#0E4A4A'],
 ];
@@ -24,6 +24,24 @@ const titleCase = (s) => String(s || '').replace(/-/g, ' ').replace(/\b\w/g, (c)
 /* Case finish is read from the record (product or variant) when present —
    the facet simply does not render until genuine values exist. */
 const finishOf = (p) => p.caseFinish || p.variants?.find((v) => v.caseFinish)?.caseFinish || '';
+
+/* Expandable filter group — module-level so inputs inside (search, price)
+   never remount and lose focus while typing. A group holding an active
+   selection stays open and badges its count. */
+function Group({ title, children, selected = 0, open = false, onToggle }) {
+  const isOpen = open || selected > 0;
+  return (
+    <div className={`lx-filter-group ${isOpen ? 'open' : ''}`}>
+      <h3>
+        <button type="button" className="lx-filter-toggle" aria-expanded={isOpen} onClick={onToggle}>
+          <span>{title}{selected > 0 && <span className="lx-filter-selected">{selected}</span>}</span>
+          <ChevronDown size={16} aria-hidden="true" />
+        </button>
+      </h3>
+      {isOpen && <div className="lx-filter-body">{children}</div>}
+    </div>
+  );
+}
 
 export default function ShopClient({ products, categories, collections, ratings = {}, initial = {}, locked = {} }) {
   const { addToCart } = useStore();
@@ -62,6 +80,11 @@ export default function ShopClient({ products, categories, collections, ratings 
   const [view, setView] = useState('grid');
   const [visible, setVisible] = useState(PAGE);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  /* Expandable filter groups: primary refinements open, the rest one tap
+     away; a group holding an active selection always shows its count. */
+  const [openGroups, setOpenGroups] = useState({
+    Search: true, 'Price Range': true, Category: true, Collection: true, Availability: true,
+  });
   const [compare, setCompare] = useState([]);
   const [compareOpen, setCompareOpen] = useState(false);
   const gridRef = useRef(null);
@@ -184,9 +207,10 @@ export default function ShopClient({ products, categories, collections, ratings 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pageKey]);
 
-  const Group = ({ title, children }) => (
-    <div className="lx-filter-group"><h3>{title}</h3>{children}</div>
-  );
+  const groupProps = (title) => ({
+    open: !!openGroups[title],
+    onToggle: () => setOpenGroups((g) => ({ ...g, [title]: !openGroups[title] })),
+  });
   const Opt = ({ label, checked, onChange, count, swatch }) => (
     <label className="lx-filter-opt">
       <input type="checkbox" checked={checked} onChange={onChange} />
@@ -199,7 +223,7 @@ export default function ShopClient({ products, categories, collections, ratings 
     const values = uniq(key);
     if (!values.length) return null;
     return (
-      <Group title={title}>
+      <Group title={title} selected={list.length} {...groupProps(title)}>
         {values.map((m) => (
           <Opt key={m} label={m} swatch={/dialColor|strapColor/.test(key) ? swatchFor(m) : null}
             checked={list.includes(m)} count={countBy((p) => p[key] === m)}
@@ -223,7 +247,7 @@ export default function ShopClient({ products, categories, collections, ratings 
             </span>
           </div>
 
-          <Group title="Search">
+          <Group title="Search" {...groupProps("Search")}>
             <div className="lx-searchbox">
               <Search size={17} aria-hidden="true" />
               <input className="lx-input" value={q} onChange={(e) => { setQ(e.target.value); resetVisible(); }}
@@ -231,7 +255,7 @@ export default function ShopClient({ products, categories, collections, ratings 
             </div>
           </Group>
 
-          <Group title="Price Range">
+          <Group title="Price Range" {...groupProps("Price Range")}>
             <input type="range" className="lx-range" min={priceFloor} max={priceCeil} step="10000" value={hi}
               style={{ '--fill': `${priceCeil > priceFloor ? ((hi - priceFloor) / (priceCeil - priceFloor)) * 100 : 100}%` }}
               onChange={(e) => { const v = +e.target.value; setMaxPrice(v >= priceCeil ? null : Math.max(v, lo)); resetVisible(); }}
@@ -249,7 +273,7 @@ export default function ShopClient({ products, categories, collections, ratings 
           </Group>
 
           {!locked.category && categories.length > 0 && (
-            <Group title="Category">
+            <Group title="Category" {...groupProps("Category")} selected={cats.length}>
               {categories.map((c) => (
                 <Opt key={c.slug} label={c.name} checked={cats.includes(c.slug)}
                   count={countBy((p) => p.categorySlugs?.includes(c.slug))}
@@ -258,7 +282,7 @@ export default function ShopClient({ products, categories, collections, ratings 
             </Group>
           )}
           {!locked.collection && collections.length > 0 && (
-            <Group title="Collection">
+            <Group title="Collection" {...groupProps("Collection")} selected={cols.length}>
               {collections.map((c) => (
                 <Opt key={c.slug} label={c.name} checked={cols.includes(c.slug)}
                   count={countBy((p) => p.collectionSlug === c.slug)}
@@ -269,7 +293,7 @@ export default function ShopClient({ products, categories, collections, ratings 
           {facet('Movement', 'movement', movements, setMovements)}
           {facet('Case Material', 'caseMaterial', materials, setMaterials)}
           {finishes.length > 0 && (
-            <Group title="Case Finish">
+            <Group title="Case Finish" {...groupProps("Case Finish")} selected={finishSel.length}>
               {finishes.map((m) => (
                 <Opt key={m} label={m} checked={finishSel.includes(m)}
                   count={countBy((p) => finishOf(p) === m)}
@@ -282,7 +306,7 @@ export default function ShopClient({ products, categories, collections, ratings 
           {facet('Strap Material', 'strapMaterial', straps, setStraps)}
           {facet('Strap Colour', 'strapColor', strapColours, setStrapColours)}
           {uniq('gender').length > 1 && (
-            <Group title="For">
+            <Group title="Gender" {...groupProps("Gender")} selected={genders.length}>
               {uniq('gender').map((m) => (
                 <Opt key={m} label={titleCase(m)} checked={genders.includes(m)}
                   count={countBy((p) => p.gender === m)}
@@ -291,7 +315,7 @@ export default function ShopClient({ products, categories, collections, ratings 
             </Group>
           )}
           {hasRatings && (
-            <Group title="Owner Rating">
+            <Group title="Owner Rating" {...groupProps("Owner Rating")} selected={minRating ? 1 : 0}>
               {[4, 3].map((n) => (
                 <label key={n} className="lx-filter-opt">
                   <input type="checkbox" checked={minRating === n}
@@ -305,7 +329,7 @@ export default function ShopClient({ products, categories, collections, ratings 
               <p className="lx-hint">From approved owner reviews only.</p>
             </Group>
           )}
-          <Group title="Availability">
+          <Group title="Availability" {...groupProps("Availability")} selected={(availability !== 'all' ? 1 : 0) + (onlyNew ? 1 : 0) + (onlyBest ? 1 : 0) + (onlyFeatured ? 1 : 0)}>
             {[['all', 'All pieces'], ['in', 'In stock'], ['low', 'Low stock'], ['out', 'Sold out']].map(([v, label]) => (
               <label key={v} className="lx-filter-opt">
                 <input type="radio" name="lx-availability" checked={availability === v}

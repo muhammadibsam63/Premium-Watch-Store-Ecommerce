@@ -1,7 +1,7 @@
 import AccountCart from '@/components/account/AccountCart.js';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Shopping Bag — AUREVÉ' };
+export const metadata = { title: 'Shopping Bag' };
 
 export default function AccountCartPage() {
   return (

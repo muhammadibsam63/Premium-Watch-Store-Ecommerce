@@ -3,12 +3,12 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import {
   ShieldCheck, Truck, RotateCcw, Award, Gem, Cog, Layers, Droplets,
-  Instagram, ArrowRight, ArrowUpRight, X, Watch,
+  Instagram, ArrowRight, ArrowUpRight, X, Watch, Scale, Plus,
 } from 'lucide-react';
-import ProductCard from './ProductCard';
+import ProductCard, { readCompare, writeCompare, toggleCompare, compareSnapshot, COMPARE_EVENT } from './ProductCard';
 import { fmtPKR, productPrice } from '@/lib/utils';
 import { Reveal, Magnetic, Stagger } from './Motion';
-import { api } from './StoreProvider';
+import { api, useStore } from './StoreProvider';
 
 export function SectionHead({ eyebrow, title, lead, href, cta = 'View All', dark = false, align = 'split' }) {
   return (
@@ -343,7 +343,7 @@ const SIGNATURE_COLLECTIONS = [
     desc: 'Precision chronographs with layered dials and instrument-grade finishing.',
   },
   {
-    slug: 'nocturne-collection', name: 'Nocturne Collection', tagline: 'Composed after dark',
+    slug: 'nocturne', name: 'Nocturne Collection', tagline: 'Composed after dark',
     image: '/images/blackLeather.jpg',
     desc: 'Nocturne black dials and quiet steel — references drawn for the hours after midnight.',
   },
@@ -461,5 +461,161 @@ export function ComposingPromo() {
       <p>Case, dial, strap and movement — composed by you, finished by our atelier.</p>
       <Link className="composing-promo-cta" href="/build-your-watch">Start Building <ArrowRight size={14} /></Link>
     </aside>
+  );
+}
+
+/* ── Watch comparison showcase ───────────────────────────────────────
+   A real compare entry on the homepage: pick any two or three
+   references from the live catalogue pool and read their genuine
+   specifications and prices side by side. The same compare tray
+   (ProductCard localStorage state) powers the shop, so a selection
+   made here opens there without re-picking. Ratings come only from
+   approved owner reviews; absence is stated, never filled in. */
+const COMPARE_ROWS = [
+  ['Price', (p) => fmtPKR(productPrice(p))],
+  ['Collection', (p) => (p.collectionSlug || '').replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) || '—'],
+  ['Movement', (p) => p.movement || '—'],
+  ['Case', (p) => [p.caseMaterial, p.caseSize].filter(Boolean).join(' · ') || '—'],
+  ['Dial', (p) => p.dialColor || '—'],
+  ['Strap', (p) => [p.strapColor, p.strapMaterial].filter(Boolean).join(' ') || '—'],
+  ['Crystal', (p) => p.glass || '—'],
+  ['Water Resistance', (p) => p.waterResistance || '—'],
+  ['Warranty', (p) => p.warranty || '—'],
+  ['Availability', (p) => (p.stock <= 0 ? 'Out of stock' : p.stock <= 3 ? `Only ${p.stock} left` : 'In stock')],
+];
+
+export function CompareShowcase({ products = [], ratings = {} }) {
+  const { toast } = useStore();
+  const pool = products.filter((p) => p?.slug && p.images?.[0]?.url);
+  const [count, setCount] = useState(pool.length >= 3 ? 3 : 2);
+  const [picks, setPicks] = useState(() => {
+    /* Default: three references from different collections when possible. */
+    const chosen = [];
+    for (const p of pool) {
+      if (chosen.length >= 3) break;
+      if (!chosen.some((c) => c.collectionSlug === p.collectionSlug)) chosen.push(p.slug);
+    }
+    for (const p of pool) {
+      if (chosen.length >= 3) break;
+      if (!chosen.includes(p.slug)) chosen.push(p.slug);
+    }
+    return chosen;
+  });
+  const [inTray, setInTray] = useState([]);
+  useEffect(() => {
+    const sync = () => setInTray(readCompare().map((x) => x.slug));
+    sync();
+    window.addEventListener(COMPARE_EVENT, sync);
+    window.addEventListener('storage', sync);
+    return () => { window.removeEventListener(COMPARE_EVENT, sync); window.removeEventListener('storage', sync); };
+  }, []);
+  if (pool.length < 2) return null;
+  const bySlug = Object.fromEntries(pool.map((p) => [p.slug, p]));
+  const slots = picks.slice(0, count).map((slug) => bySlug[slug]).filter(Boolean);
+
+  const choose = (slot, slug) => {
+    setPicks((prev) => {
+      const next = [...prev];
+      const other = next.indexOf(slug);
+      if (other !== -1 && other !== slot) next[other] = next[slot]; // swap, never duplicate
+      next[slot] = slug;
+      return next;
+    });
+  };
+  const onTray = (p) => {
+    const r = toggleCompare(p);
+    if (r.full) toast('Compare holds up to 3 pieces — remove one first.', 'error');
+    else toast(r.added ? `${p.name} added to compare` : `${p.name} removed from compare`);
+  };
+  const openInShop = () => writeCompare(slots.map(compareSnapshot));
+
+  return (
+    <section className="section dark-section compare-showcase" id="compare-showcase" aria-label="Compare AUREVÉ timepieces">
+      <span className="ghost-word" aria-hidden="true">COMPARE</span>
+      <div className="container-wide">
+        <SectionHead
+          dark
+          eyebrow="Side by Side"
+          title="Compare the References"
+          lead="Choose two or three pieces from the boutique and read them against each other — movement, case, crystal and price, exactly as recorded."
+          href="/shop"
+          cta="Open the Boutique"
+        />
+        <Stagger className={`compare-grid compare-grid-${slots.length}`} stagger={0.1}>
+          {slots.map((p, slot) => {
+            const rating = ratings[p.slug];
+            const tray = inTray.includes(p.slug);
+            return (
+              <article key={`${slot}-${p.slug}`} className="compare-col">
+                <label className="compare-picker">
+                  <span>Reference {String(slot + 1).padStart(2, '0')}</span>
+                  <select
+                    value={p.slug}
+                    onChange={(e) => choose(slot, e.target.value)}
+                    aria-label={`Choose watch ${slot + 1} to compare`}
+                  >
+                    {pool.map((o) => (
+                      <option key={o.slug} value={o.slug}>{o.name} — {fmtPKR(productPrice(o))}</option>
+                    ))}
+                  </select>
+                </label>
+                <Link href={`/product/${p.slug}`} className="compare-media" aria-label={`View ${p.name}`}>
+                  <img src={p.images[0].url} alt={p.images[0].alt || p.name} loading="lazy" />
+                </Link>
+                <span className="eyebrow compare-col-eyebrow">
+                  {(p.collectionSlug || 'AUREVÉ').replace(/-/g, ' ')}
+                </span>
+                <h3><Link href={`/product/${p.slug}`}>{p.name}</Link></h3>
+                <p className="compare-price">
+                  {fmtPKR(productPrice(p))}
+                  {p.salePrice && p.salePrice < p.price && <span className="price-old">{fmtPKR(p.price)}</span>}
+                </p>
+                <p className="compare-rating">
+                  {rating?.count
+                    ? `${rating.avg} ★ from ${rating.count} approved review${rating.count === 1 ? '' : 's'}`
+                    : 'No approved reviews yet'}
+                </p>
+                <dl className="compare-specs">
+                  {COMPARE_ROWS.slice(2).map(([label, fn]) => (
+                    <div key={label}><dt>{label}</dt><dd>{fn(p)}</dd></div>
+                  ))}
+                </dl>
+                <div className="compare-actions">
+                  <Link className="btn btn-gold btn-sm" href={`/product/${p.slug}`}>View Piece</Link>
+                  <button
+                    type="button"
+                    className={`btn btn-light btn-sm ${tray ? 'is-active' : ''}`}
+                    aria-pressed={tray}
+                    onClick={() => onTray(p)}
+                  >
+                    <Scale size={14} /> {tray ? 'In Compare Tray' : 'Add to Tray'}
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </Stagger>
+        <Reveal>
+          <div className="compare-foot">
+            {pool.length >= 3 && (
+              <button
+                type="button"
+                className="btn btn-light btn-sm"
+                onClick={() => setCount((c) => (c === 3 ? 2 : 3))}
+                aria-expanded={count === 3}
+              >
+                {count === 3 ? <><X size={14} /> Compare Two</> : <><Plus size={14} /> Add a Third Reference</>}
+              </button>
+            )}
+            <Magnetic>
+              <Link className="btn btn-gold" href="/shop" onClick={openInShop}>
+                Open These in the Shop Compare Tray <ArrowRight size={15} />
+              </Link>
+            </Magnetic>
+            <span className="compare-note">Specifications and prices are read from the live catalogue record for each reference.</span>
+          </div>
+        </Reveal>
+      </div>
+    </section>
   );
 }

@@ -118,7 +118,7 @@ export default function ProductsClient({ initialQ = '' }) {
         {selected.size > 0 && (
           <div className="flex gap" style={{ flexWrap: 'wrap', marginBottom: 14, alignItems: 'center' }}>
             <strong>{selected.size} selected</strong>
-            {['publish', 'unpublish', 'archive', 'delete'].map((a) => (
+            {['publish', 'unpublish', 'archive', 'unarchive', 'delete'].map((a) => (
               <button key={a} type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => bulk(a)} style={{ textTransform: 'capitalize' }}>{busy ? '…' : a}</button>
             ))}
           </div>
@@ -140,7 +140,11 @@ export default function ProductsClient({ initialQ = '' }) {
                         <div className="flex gap" style={{ alignItems: 'center' }}>
                           {p.images?.[0]?.url && <img src={p.images[0].url} alt="" style={{ width: 44, height: 44, objectFit: 'cover', borderRadius: 6 }} />}
                           <div><Link href={`/admin/products/${p._id}`} className="gold">{p.name}</Link>
-                            <div className="muted" style={{ fontSize: 12 }}>{p.collectionSlug || '—'} · {p.gender}</div></div>
+                            <div className="muted" style={{ fontSize: 12 }}>
+                              {p.collectionSlug || '—'} · {p.gender}
+                              {p.variants?.length ? ` · ${p.variants.length} variant(s)` : ''}
+                              {p.featured ? ' · featured' : ''}
+                            </div></div>
                         </div>
                       </td>
                       <td>{p.sku}</td>

@@ -8,7 +8,7 @@ export default async function Page() {
   if (denied) return <DeniedPanel perm="content" role={user.role} />;
   return (
     <CrudManager title="Banners" eyebrow="Content"
-      sub="Hero banners are the homepage hero slides (active, in sort order). Promo banners render as a strip on the homepage. The announcement bar text is set in Homepage Studio."
+      sub="Promo banners render as a strip on the homepage. The three homepage hero slides are managed under Content → Hero Slides; announcement text lives in Homepage Sections."
       endpoint="/api/admin/banners"
       defaults={{ placement: 'hero', active: true, sortOrder: 0 }}
       filter={{ param: 'placement', label: 'Placement', options: ['hero', 'promo', 'announcement'] }}

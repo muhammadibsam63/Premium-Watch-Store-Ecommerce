@@ -14,9 +14,10 @@ export function UserAvatar({ user }) {
   );
 }
 export function StatusBadge({ status }) {
-  if (status === 'deleted') return <span className="badge badge-deleted">deleted</span>;
-  if (status === 'pending') return <span className="badge badge-gold">pending verification</span>;
-  return <Badge value={status || 'active'} />;
+  if (status === 'deleted') return <span className="badge badge-deleted">Deleted (anonymized)</span>;
+  if (status === 'pending') return <span className="badge badge-gold">Pending Verification</span>;
+  if (status === 'suspended') return <span className="badge badge-red">Suspended</span>;
+  return <span className="badge badge-green">Active</span>;
 }
 export function VerifiedBadgeCell({ user }) {
   if (user.emailVerified) return <span className="badge badge-verified">✓ Verified</span>;

@@ -3,7 +3,7 @@ import TrackPanel from '@/components/account/TrackPanel.js';
 import { ownOrders, paymentState, ACTIVE_ORDER_STATUSES } from '@/components/account/accountLib.js';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Order Tracking — AUREVÉ' };
+export const metadata = { title: 'Order Tracking' };
 
 export default async function TrackOrderAccountPage({ searchParams }) {
   const user = await getSessionUser();

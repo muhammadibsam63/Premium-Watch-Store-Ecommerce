@@ -5,7 +5,7 @@ import { serialize } from '@/lib/data.js';
 import NotificationsList from '@/components/account/NotificationsList.js';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Notifications — AUREVÉ' };
+export const metadata = { title: 'Notifications' };
 export default async function NotificationsPage() {
   const user = await getSessionUser();
   if (!user) return null;

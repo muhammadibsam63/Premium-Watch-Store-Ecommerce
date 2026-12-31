@@ -4,6 +4,7 @@ import ShopClient from '@/components/ShopClient';
 import { getProducts, getCategories, getCollections, ratingMap } from '@/lib/data';
 import { connectDB } from '@/lib/db';
 import { Collection } from '@/lib/models';
+import { fmtPKR, productPrice } from '@/lib/utils';
 
 export const dynamic = 'force-dynamic';
 export async function generateMetadata({ params }) {
@@ -22,6 +23,8 @@ export default async function CollectionPage({ params }) {
   ]);
   const ratings = await ratingMap(products.map((p) => p.slug));
   const others = collections.filter((c) => c.slug !== slug);
+  const fromPrice = products.length ? Math.min(...products.map((p) => productPrice(p))) : null;
+  const movements = [...new Set(products.map((p) => p.movement).filter(Boolean))];
   return (
     <>
       <section className="lx-hero-img">
@@ -37,9 +40,15 @@ export default async function CollectionPage({ params }) {
           </div>
           <h1>{collection.name}</h1>
           {collection.description && <p className="lx-lead">{collection.description}</p>}
+          {movements.length > 0 && (
+            <p className="lx-lead lx-collection-movements">
+              Movements in this expression: {movements.join(' · ')} — each regulated and inspected twice before dispatch.
+            </p>
+          )}
           <div className="lx-hero-meta">
             <div><b>{products.length}</b><span>References</span></div>
             <div><b>{products.filter((p) => p.stock > 0).length}</b><span>In the Atelier</span></div>
+            {fromPrice && <div><b>{fmtPKR(fromPrice)}</b><span>References From</span></div>}
             <div><b>COD</b><span>Pay on Arrival</span></div>
           </div>
         </div>

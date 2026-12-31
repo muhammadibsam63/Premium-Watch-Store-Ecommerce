@@ -5,6 +5,7 @@ import { ArrowRight, ArrowLeft, ChevronDown, ShieldCheck, Truck, RotateCcw } fro
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Magnetic } from './Motion';
+import { resolveHeroSlides } from '@/lib/heroSlides';
 
 /* ── Flagship hero — three editorial slides ──────────────────────────────
    Photography is curated for FULL-WATCH visibility: in each source frame
@@ -14,54 +15,17 @@ import { Magnetic } from './Motion';
      01 hero-emerald.webp — emerald dial, full bracelet, marble plinth
      02 blackMesh.jpg     — matte-black minimalist, full mesh strap flat-lay
      03 roseCream.jpg     — ivory/rose reference, full mesh strap on silk
-   Admin hero banners (Homepage Studio) still contribute their CTA href
-   when present, and their image only when it is one of the verified
-   full-watch frames above — an arbitrary banner image could crop a watch. */
-const FULL_WATCH = new Set(['/images/hero-emerald.webp', '/images/blackMesh.jpg', '/images/roseCream.jpg', '/images/bronze.jpg', '/images/steelGrey.jpg']);
-const SLIDES = [
-  {
-    kicker: '01 — The Emerald Collection',
-    name: 'THE EMERALD COLLECTION',
-    image: '/images/hero-emerald.webp',
-    alt: 'AUREVÉ Emerald Royal automatic watch with emerald dial and steel bracelet, shown in full',
-    lines: ['TIME IS YOUR', 'SIGNATURE.'],
-    copy: 'Discover exceptional timepieces crafted to transcend moments and define generations.',
-    cta: ['EXPLORE THE COLLECTION', '/shop'],
-    cta2: ['DISCOVER OUR CRAFT', '/craftsmanship'],
-  },
-  {
-    kicker: '02 — The Art of Precision',
-    name: 'THE ART OF PRECISION',
-    image: '/images/blackMesh.jpg',
-    alt: 'AUREVÉ matte black minimalist watch with mesh strap, shown in full',
-    lines: ['PRECISION,', 'COMPOSED QUIETLY.'],
-    copy: 'Regulated movements, sapphire crystal and dials drawn with restraint — accuracy you can feel on the wrist.',
-    cta: ['EXPLORE THE COLLECTION', '/shop'],
-    cta2: ['INSIDE THE ATELIER', '/craftsmanship'],
-  },
-  {
-    kicker: '03 — Timeless Signatures',
-    name: 'TIMELESS SIGNATURES',
-    image: '/images/roseCream.jpg',
-    alt: 'AUREVÉ ivory and rose-gold-tone watch with mesh strap on emerald silk, shown in full',
-    lines: ['WORN TODAY.', 'KEPT FOR DECADES.'],
-    copy: 'Signatures of the house in warm ivory and champagne gold — composed to be inherited, not replaced.',
-    cta: ['EXPLORE THE COLLECTION', '/collections'],
-    cta2: ['BUILD YOUR WATCH', '/build-your-watch'],
-  },
-];
+   Slides are editable in Admin → Hero Slides; with none saved the house
+   copy in lib/heroSlides.js renders unchanged. Legacy hero banners
+   still contribute CTA href, and image only for verified frames. */
 const DURATION = 7000;
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export default function Hero({ slides }) {
-  const list = SLIDES.map((s, i) => {
-    const db = Array.isArray(slides) ? slides[i] : null;
-    return {
-      ...s,
-      image: db?.image && FULL_WATCH.has(db.image) ? db.image : s.image,
-      cta: [s.cta[0], db?.ctaHref || s.cta[1]],
-    };
-  });
+  /* Managed slides come from the Hero Slides admin (Banner placement
+     'hero' via lib/data getHeroSlides); with none saved this is the
+     identical house copy. See lib/heroSlides.js. */
+  const list = resolveHeroSlides(slides);
   const [idx, setIdx] = useState(0);
   const [paused, setPaused] = useState(false);
   const root = useRef(null);
@@ -161,7 +125,7 @@ export default function Hero({ slides }) {
           <div className="ux-hero-watch">
             {list.map((s, i) => (
               <img
-                key={s.image}
+                key={`${i}-${s.image}`}
                 src={s.image}
                 alt={i === idx ? s.alt : ''}
                 aria-hidden={i !== idx}
@@ -179,7 +143,7 @@ export default function Hero({ slides }) {
         <div className="ux-hero-tabs" role="tablist" aria-label="Hero slides">
           {list.map((s, i) => (
             <button
-              key={s.name}
+              key={`${i}-${s.name}`}
               role="tab"
               aria-selected={i === idx}
               aria-label={`Slide ${i + 1}: ${s.name}`}

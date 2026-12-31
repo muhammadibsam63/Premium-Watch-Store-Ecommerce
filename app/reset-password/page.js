@@ -2,7 +2,11 @@ import { Suspense } from 'react';
 import AuthShell from '@/components/account/AuthShell.js';
 import { ResetForm } from '@/components/account/AuthForms.js';
 
-export const metadata = { title: 'Reset Password — AUREVÉ' };
+export const metadata = {
+  title: 'Reset Password',
+  description: 'Choose a new password for your AUREVÉ account.',
+  robots: { index: false, follow: false },
+};
 export default function ResetPasswordPage() {
   return (
     <AuthShell image="/images/blackMesh.jpg" imageAlt="AUREVÉ timepiece on black mesh" eyebrow="Account recovery" title={<>Choose a New <em>Password</em></>}

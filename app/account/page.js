@@ -13,7 +13,7 @@ import {
 } from '@/components/account/accountLib.js';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Overview — AUREVÉ' };
+export const metadata = { title: 'Overview' };
 
 function greeting() {
   const hour = Number(new Date().toLocaleString('en-GB', { hour: 'numeric', hour12: false, timeZone: 'Asia/Karachi' }));

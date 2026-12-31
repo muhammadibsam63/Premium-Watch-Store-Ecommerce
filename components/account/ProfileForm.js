@@ -18,6 +18,7 @@ export default function ProfileForm({ user, uploadConfigured = false, memberSinc
   const [displayName, setDisplayName] = useState(user.displayName || '');
   const [phone, setPhone] = useState(user.phone || '');
   const [dateOfBirth, setDateOfBirth] = useState(user.dateOfBirth || '');
+  const [gender, setGender] = useState(user.gender || '');
   const [avatarUrl, setAvatarUrl] = useState(user.avatarUrl || '');
   const [marketingConsent, setMarketing] = useState(!!user.marketingConsent);
   const [busy, setBusy] = useState(false);
@@ -25,6 +26,22 @@ export default function ProfileForm({ user, uploadConfigured = false, memberSinc
   const shownName = displayName.trim() || [firstName, lastName].filter(Boolean).join(' ') || user.name || '';
   const initial = (shownName || 'A').trim().charAt(0).toUpperCase() || 'A';
   const previewOk = /^https:\/\/[^\s]+$/i.test(avatarUrl.trim());
+  const saved = {
+    firstName: user.firstName || parts[0] || '', lastName: user.lastName || parts.slice(1).join(' ') || '',
+    displayName: user.displayName || '', phone: user.phone || '',
+    dateOfBirth: user.dateOfBirth || '', gender: user.gender || '',
+    avatarUrl: user.avatarUrl || '', marketingConsent: !!user.marketingConsent,
+  };
+  const dirty = firstName !== saved.firstName || lastName !== saved.lastName
+    || displayName !== saved.displayName || phone !== saved.phone
+    || dateOfBirth !== saved.dateOfBirth || gender !== saved.gender
+    || avatarUrl !== saved.avatarUrl || marketingConsent !== saved.marketingConsent;
+  function cancelChanges() {
+    setFirstName(saved.firstName); setLastName(saved.lastName); setDisplayName(saved.displayName);
+    setPhone(saved.phone); setDateOfBirth(saved.dateOfBirth); setGender(saved.gender);
+    setAvatarUrl(saved.avatarUrl); setMarketing(saved.marketingConsent); setFe({});
+    toast('Changes discarded.');
+  }
   const today = new Date().toISOString().slice(0, 10);
 
   async function submit(e) {
@@ -43,7 +60,7 @@ export default function ProfileForm({ user, uploadConfigured = false, memberSinc
         body: JSON.stringify({
           firstName: firstName.trim(), lastName: lastName.trim(),
           displayName: displayName.trim(), phone: phone.trim(),
-          dateOfBirth, avatarUrl: avatarUrl.trim(), marketingConsent,
+          dateOfBirth, gender, avatarUrl: avatarUrl.trim(), marketingConsent,
         }),
       });
       toast('Profile saved.');
@@ -57,7 +74,7 @@ export default function ProfileForm({ user, uploadConfigured = false, memberSinc
       <form onSubmit={submit} noValidate className="card acct-reveal">
         <div className="acct-avatar-edit">
           {previewOk
-            ? <img className="acct-avatar" src={avatarUrl.trim()} alt="Profile picture preview" />
+            ? <img className="acct-avatar" src={avatarUrl.trim()} alt="Profile picture preview" decoding="async" />
             : <div className="acct-monogram" aria-hidden="true">{initial}</div>}
           <div style={{ flex: 1, minWidth: 230 }}>
             <p className="acct-profile-name">{shownName || 'Your name'}</p>
@@ -72,11 +89,23 @@ export default function ProfileForm({ user, uploadConfigured = false, memberSinc
                 aria-invalid={!!fe.avatarUrl || undefined}
                 onChange={(e) => setAvatarUrl(e.target.value)} placeholder="https://…/your-photo.jpg" />
             </Field>
-            {avatarUrl ? (
-              <button type="button" className="gold-link"
-                style={{ background: 'none', border: 0, cursor: 'pointer', font: 'inherit', padding: 0 }}
-                onClick={() => setAvatarUrl('')}>Remove picture</button>
+            {avatarUrl !== saved.avatarUrl ? (
+              <p className="acct-muted acct-small" role="status" style={{ margin: '.5rem 0 0' }}>
+                <i className="fa-regular fa-eye" aria-hidden="true" /> Preview only — press Save Changes to apply, or cancel to keep your current picture.
+              </p>
             ) : null}
+            <span className="acct-acts" style={{ marginTop: '.5rem' }}>
+              {avatarUrl ? (
+                <button type="button" className="gold-link"
+                  style={{ background: 'none', border: 0, cursor: 'pointer', font: 'inherit', padding: 0 }}
+                  onClick={() => setAvatarUrl('')}>Remove picture</button>
+              ) : null}
+              {avatarUrl !== saved.avatarUrl ? (
+                <button type="button" className="gold-link"
+                  style={{ background: 'none', border: 0, cursor: 'pointer', font: 'inherit', padding: 0 }}
+                  onClick={() => setAvatarUrl(saved.avatarUrl)}>Cancel picture change</button>
+              ) : null}
+            </span>
           </div>
         </div>
 
@@ -104,19 +133,39 @@ export default function ProfileForm({ user, uploadConfigured = false, memberSinc
               max={today} aria-invalid={!!fe.dateOfBirth || undefined}
               onChange={(e) => setDateOfBirth(e.target.value)} />
           </Field>
+          <Field label="Gender (optional)" htmlFor="profile-gender"
+            hint="Only used to personalise your account. Leave blank if you prefer.">
+            <select id="profile-gender" className="select" autoComplete="sex" value={gender}
+              onChange={(e) => setGender(e.target.value)}>
+              <option value="">Prefer not to add</option>
+              <option value="female">Female</option>
+              <option value="male">Male</option>
+              <option value="other">Other</option>
+              <option value="prefer_not_to_say">Prefer not to say</option>
+            </select>
+          </Field>
         </div>
 
         <label className="authx-check" style={{ margin: '4px 0 22px' }}>
           <input type="checkbox" checked={marketingConsent} onChange={(e) => setMarketing(e.target.checked)} />
           <span className="muted">Email me about new collections, private previews and offers.</span>
         </label>
-        <button className="btn btn-gold" disabled={busy} aria-busy={busy}>
-          {busy ? <span className="authx-spin" aria-hidden="true" /> : <i className="fa-solid fa-floppy-disk" aria-hidden="true" />}
-          {busy ? 'Saving…' : 'Save Changes'}
-        </button>
+        <div className="acct-acts">
+          <button className="btn btn-gold" disabled={busy || !dirty} aria-busy={busy}>
+            {busy ? <span className="authx-spin" aria-hidden="true" /> : <i className="fa-solid fa-floppy-disk" aria-hidden="true" />}
+            {busy ? 'Saving…' : 'Save Changes'}
+          </button>
+          {dirty ? (
+            <button type="button" className="btn btn-ghost" disabled={busy} onClick={cancelChanges}>
+              <i className="fa-solid fa-rotate-left" aria-hidden="true" /> Cancel Changes
+            </button>
+          ) : null}
+        </div>
       </form>
 
       <EmailChange user={user} memberSince={memberSince} />
+
+      <BillingInfo />
 
       <section className="card acct-reveal">
         <h2>Delivery &amp; security</h2>
@@ -124,7 +173,7 @@ export default function ProfileForm({ user, uploadConfigured = false, memberSinc
           <a className="btn btn-ghost" href="/account/addresses">
             <i className="fa-solid fa-location-dot" aria-hidden="true" /> My Addresses
           </a>
-          <a className="btn btn-ghost" href="/account/security">
+          <a className="btn btn-ghost" href="/account/security#change-password">
             <i className="fa-solid fa-key" aria-hidden="true" /> Change Password
           </a>
           <a className="btn btn-ghost" href="/account/settings">
@@ -133,6 +182,57 @@ export default function ProfileForm({ user, uploadConfigured = false, memberSinc
         </div>
       </section>
     </div>
+  );
+}
+
+/* Billing information: default billing address (ownership enforced by the
+   addresses API) + honest payment note — orders are Cash on Delivery; no
+   card is stored or charged online. */
+function BillingInfo() {
+  const [state, setState] = useState({ loading: true, billing: null, error: '' });
+  useEffect(() => {
+    let live = true;
+    api('/api/account/addresses')
+      .then((d) => {
+        if (!live) return;
+        const list = (d.addresses || []).filter((a) => a.type === 'billing');
+        setState({ loading: false, billing: list.find((a) => a.isDefault) || list[0] || null, error: '' });
+      })
+      .catch((ex) => { if (live) setState({ loading: false, billing: null, error: ex.message }); });
+    return () => { live = false; };
+  }, []);
+  const b = state.billing;
+  return (
+    <section className="card acct-reveal" aria-label="Billing information">
+      <h2><i className="fa-solid fa-file-invoice" aria-hidden="true" style={{ color: 'var(--gold-muted)', marginRight: 10 }} />Billing information</h2>
+      {state.loading ? <p className="acct-muted" role="status">Loading your billing address…</p>
+        : state.error ? <p className="field-error" role="alert">{state.error}</p>
+        : b ? (
+          <p className="acct-addr" style={{ marginTop: 0 }}>
+            <strong>{b.fullName}</strong>{b.isDefault ? <> <span className="badge badge-gold">Default billing</span></> : null}
+            {b.phone ? ` · ${b.phone}` : ''}<br />
+            {b.line1}{b.line2 ? `, ${b.line2}` : ''}{b.area ? `, ${b.area}` : ''}<br />
+            {b.city}{b.province ? `, ${b.province}` : ''}{b.postalCode ? ` ${b.postalCode}` : ''}<br />
+            {b.country || 'Pakistan'}
+          </p>
+        ) : (
+          <p className="acct-muted" style={{ marginTop: 0 }}>
+            No billing address saved yet. Add one and it will be ready for invoices and future orders.
+          </p>
+        )}
+      <p className="acct-muted acct-small">
+        <i className="fa-solid fa-money-bill-wave" aria-hidden="true" /> Payment is Cash on Delivery —
+        you pay when your watch arrives. No card details are stored on your account.
+      </p>
+      <div className="acct-acts">
+        <a className="btn btn-ghost" href="/account/addresses">
+          <i className="fa-solid fa-location-dot" aria-hidden="true" /> {b ? 'Manage Billing Address' : 'Add Billing Address'}
+        </a>
+        <a className="btn btn-ghost" href="/account/payment-history">
+          <i className="fa-solid fa-receipt" aria-hidden="true" /> Payment History
+        </a>
+      </div>
+    </section>
   );
 }
 

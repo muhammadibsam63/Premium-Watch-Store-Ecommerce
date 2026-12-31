@@ -56,6 +56,13 @@ export async function PATCH(req) {
       }
     }
 
+    if (typeof body.gender === 'string') {
+      const gender = body.gender.trim();
+      if (!['', 'female', 'male', 'other', 'prefer_not_to_say'].includes(gender)) {
+        return Response.json({ error: 'Select a valid gender option.', field: 'gender' }, { status: 400 });
+      }
+      update.gender = gender;
+    }
     if (typeof body.phone === 'string') {
       const phone = clean(body.phone, 30);
       if (phone && !/^\+?[\d\s()-]{7,20}$/.test(phone)) {
@@ -97,7 +104,7 @@ export async function PATCH(req) {
       user: {
         ...publicUser(u), avatarUrl: u.avatarUrl || '',
         firstName: u.firstName || '', lastName: u.lastName || '',
-        displayName: u.displayName || '',
+        displayName: u.displayName || '', gender: u.gender || '',
         dateOfBirth: u.dateOfBirth ? new Date(u.dateOfBirth).toISOString().slice(0, 10) : '',
       },
     });

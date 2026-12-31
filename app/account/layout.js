@@ -7,7 +7,11 @@ import AccountNav from '@/components/account/AccountNav.js';
 import { ToastHost } from '@/components/checkout/ui.js';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'My Account — AUREVÉ' };
+export const metadata = {
+  title: { default: 'My Account', template: '%s | AUREVÉ WATCHES' },
+  description: 'Your AUREVÉ account — orders, wishlist, addresses, payment history and security.',
+  robots: { index: false, follow: false },
+};
 
 export default async function AccountLayout({ children }) {
   const user = await getSessionUser();

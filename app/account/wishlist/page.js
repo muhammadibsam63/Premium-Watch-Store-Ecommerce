@@ -5,7 +5,7 @@ import { serialize } from '@/lib/data.js';
 import WishlistGrid from '@/components/account/WishlistGrid.js';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'My Wishlist — AUREVÉ' };
+export const metadata = { title: 'My Wishlist' };
 
 export default async function WishlistPage() {
   const user = await getSessionUser();

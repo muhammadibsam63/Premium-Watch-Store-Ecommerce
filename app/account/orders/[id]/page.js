@@ -7,7 +7,7 @@ import OrderSteps from '@/components/account/OrderSteps.js';
 import { fmtDate, ownOrder, paymentState, titleCase } from '@/components/account/accountLib.js';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Order Details — AUREVÉ' };
+export const metadata = { title: 'Order Details' };
 
 export default async function OrderDetailPage({ params }) {
   const { id } = await params;

@@ -582,3 +582,25 @@ main:focus{outline:none}
 /* progress line moves even before hydration; JS transform takes over */
 .aureve-preloader .apl-line i{animation:aplLineBoot .9s var(--ease) forwards}
 @keyframes aplLineBoot{from{transform:scaleX(.04)}to{transform:scaleX(.92)}}
+
+/* Worker C: Font Awesome chrome (header/footer) — colour/alignment parity
+   with the former Lucide svg selectors in luxury-home.css. Native cursor. */
+.announce-msg i{color:var(--gold);flex:none}
+.mobile-drawer .mobile-nav a>i{color:var(--gold);opacity:.6;transition:all .3s}
+.mobile-drawer .mobile-nav a:hover>i{opacity:1;transform:translateX(4px)}
+.mobile-drawer .mobile-foot i{color:var(--gold)}
+.drawer-empty>i{color:var(--gold-muted)}
+.drawer-secure i{color:var(--gold-muted)}
+.mega-collection>i{color:var(--champagne,#E8CE91);opacity:0;transform:translateX(-6px);transition:all .35s var(--ease);flex:none;align-self:flex-end}
+.mega-collection:hover>i,.mega-collection:focus-visible>i{opacity:1;transform:none}
+.news-field i{color:var(--gold);flex:none}
+.footer-direct i{color:var(--gold);flex:none}
+.footer-assurances i{color:var(--gold)}
+.footer .news-done i{color:var(--champagne,#E8CE91)}
+@media(max-width:820px){.bottom-nav a.active i{color:var(--gold)}}
+.footer a:focus-visible,.nav-wrap a:focus-visible,.nav-wrap button:focus-visible,
+.mobile-drawer a:focus-visible,.bottom-nav a:focus-visible,.back-top:focus-visible{
+  outline:2px solid var(--antique-gold,#C9A85C);outline-offset:3px;border-radius:2px}
+.footer-grid>*{min-width:0}
+.footer-direct a,.footer-brand-line,.footer-news-note{overflow-wrap:anywhere}
+.footer-assurances span{max-width:100%}

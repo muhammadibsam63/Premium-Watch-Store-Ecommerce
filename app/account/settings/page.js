@@ -3,7 +3,7 @@ import SettingsForm from '@/components/account/SettingsForm.js';
 import { prefsOf } from '@/components/account/accountLib.js';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Settings — AUREVÉ' };
+export const metadata = { title: 'Settings' };
 
 export default async function SettingsPage() {
   const user = await getSessionUser();

@@ -194,6 +194,10 @@ export default function DashboardClient({ userName, role }) {
     { label: 'Low Stock', value: s.lowStock, hint: 'at/below threshold, still in stock', href: '/admin/products?stock=low', linkText: 'View products →' },
     { label: 'Published', value: s.published, hint: `live in the store · ${s.archived} archived`, href: '/admin/products?status=published', linkText: 'View published →' },
     { label: 'Out of Stock', value: s.outOfStock, hint: 'zero units available', href: '/admin/products?stock=out', linkText: 'Restock →' },
+    { label: 'Registered Customers', value: s.registeredCustomers ?? s.totalCustomers, hint: `${s.verifiedCustomers ?? 0} email-verified · ${s.pendingVerificationCustomers ?? s.pendingCustomers} pending verification`, href: '/admin/users', linkText: 'Users →' },
+    { label: 'Active Customers', value: s.activeCustomers ?? '—', hint: `${s.suspendedCustomers ?? 0} suspended · ${s.deletedCustomers ?? 0} deleted (anonymized)`, href: '/admin/users?status=active', linkText: 'View active →' },
+    { label: 'Completed Orders', value: s.completedOrders ?? s.delivered, hint: `delivered, all time · ${s.ordersAllTime ?? s.totalOrders} orders ever placed`, href: '/admin/orders?status=delivered', linkText: 'Delivered →' },
+    { label: 'Revenue (All Time)', value: fmtPKR(s.revenueAllTime ?? s.revenue), hint: 'excl. cancelled/refunded · range figure above follows the filter', href: '/admin/reports', linkText: 'Reports →' },
   ] : [];
 
   return (
@@ -380,7 +384,7 @@ export default function DashboardClient({ userName, role }) {
             <section className="bi-panel">
               <div className="bi-panel-head">
                 <div><h3>Recent registrations</h3><p className="bi-panel-sub">New customer accounts · {rangeLabel}</p></div>
-                <Link href="/admin/customers">Customers →</Link>
+                <Link href="/admin/users">Users →</Link>
               </div>
               {!data.recentRegistrations.length
                 ? <div className="bi-empty">No customer registrations in this period.</div>
@@ -402,6 +406,31 @@ export default function DashboardClient({ userName, role }) {
                 )}
             </section>
           </div>
+
+          <section className="bi-panel" style={{ marginBottom: 18 }}>
+            <div className="bi-panel-head">
+              <div><h3>Recent activity</h3><p className="bi-panel-sub">Latest admin actions from the audit log</p></div>
+              <Link href="/admin/logs">Audit logs →</Link>
+            </div>
+            {!data.recentActivity?.length
+              ? <div className="bi-empty">No admin activity recorded yet.</div>
+              : (
+                <div className="bi-list">
+                  {data.recentActivity.map((a) => (
+                    <div key={a.id} className="bi-list-row">
+                      <div className="bi-list-main">
+                        <strong>{String(a.action || '').replace(/-/g, ' ')}{a.entity ? ` · ${a.entity}` : ''}</strong>
+                        <span>{a.details || '—'}</span>
+                      </div>
+                      <div className="bi-list-side">
+                        <span>{a.actor}</span>
+                        <span>{fmtDate(a.createdAt)} PKT</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+          </section>
 
           <section className="bi-panel">
             <div className="bi-panel-head">

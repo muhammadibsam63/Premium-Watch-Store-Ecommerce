@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { Plus } from 'lucide-react';
+const Fa = ({ c, s = 16 }) => <i className={c} aria-hidden="true" style={{ fontSize: s, lineHeight: 1, flex: 'none' }} />;
 const FAQS = [
   ['Is Cash on Delivery available?', 'Yes — COD is available across Pakistan. You pay when your insured parcel arrives. Standard shipping is PKR 2,500 and complimentary above PKR 300,000.'],
   ['How long does delivery take?', 'Orders are prepared within 1 working day and delivered in 2–5 working days nationwide. Express delivery (PKR 6,000) is available at checkout.'],
@@ -19,7 +19,7 @@ export default function FaqAccordion() {
         <div key={q} className={`lx-faq-item ${open === i ? 'open' : ''}`}>
           <button onClick={() => setOpen(open === i ? -1 : i)} aria-expanded={open === i} aria-controls={`faq-panel-${i}`}>
             <span>{q}</span>
-            <span className="plus" aria-hidden="true"><Plus size={17} /></span>
+            <span className="plus" aria-hidden="true"><Fa c="fa-solid fa-plus" s={15} /></span>
           </button>
           <div className="lx-faq-body" id={`faq-panel-${i}`} role="region" aria-hidden={open !== i}>
             <div><p>{a}</p></div>

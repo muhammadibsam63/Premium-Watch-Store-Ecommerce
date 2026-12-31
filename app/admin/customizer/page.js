@@ -2,6 +2,7 @@ import { adminPage } from '../_guard';
 import { DeniedPanel } from '@/components/admin/ui';
 import CrudManager from '@/components/admin/CrudManager';
 import CustomizerBase from '@/components/admin/CustomizerBase';
+import CustomizerConfigs from '@/components/admin/CustomizerConfigs';
 import { getSettings } from '@/lib/data';
 export const dynamic = 'force-dynamic';
 
@@ -10,7 +11,8 @@ export default async function Page() {
   if (denied) return <DeniedPanel perm="customizer" role={user.role} />;
   const settings = await getSettings().catch(() => ({}));
   return (
-    <CrudManager title="Customizer Options" eyebrow="Catalogue"
+    <>
+    <CrudManager title="Build Your Watch" eyebrow="Catalogue"
       sub="Build-Your-Watch choices, grouped. Price deltas add to the base price."
       endpoint="/api/admin/customizer" defaults={{ group: 'dialColor', active: true, sortOrder: 0, priceDelta: 0 }}
       groupBy="group"
@@ -27,5 +29,7 @@ export default async function Page() {
       ]}>
       <CustomizerBase basePrice={settings?.customizer?.basePrice} />
     </CrudManager>
+    <CustomizerConfigs />
+    </>
   );
 }

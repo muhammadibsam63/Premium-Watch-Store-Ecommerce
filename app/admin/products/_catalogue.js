@@ -369,7 +369,7 @@ export default function CatalogueClient({ initialQ = '', initialStock = '', init
         {selected.size > 0 && (
           <div className="bi-bulkbar" role="group" aria-label="Bulk actions">
             <strong>{selected.size} selected</strong>
-            {[['publish', 'Publish'], ['unpublish', 'Unpublish'], ['feature', 'Feature'], ['unfeature', 'Unfeature']].map(([a, l]) => (
+            {[['publish', 'Publish'], ['unpublish', 'Unpublish'], ['archive', 'Archive'], ['unarchive', 'Unarchive (to draft)'], ['feature', 'Feature'], ['unfeature', 'Unfeature']].map(([a, l]) => (
               <button key={a} type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => bulk(a)}>
                 {busy ? 'Working…' : l}
               </button>
@@ -417,7 +417,7 @@ export default function CatalogueClient({ initialQ = '', initialStock = '', init
                           : <span className="bi-thumb-none">No image</span>}
                         <div style={{ minWidth: 0 }}>
                           <Link href={`/admin/products/${p._id}`} className="bi-prod-name">{p.name}</Link>
-                          <span className="bi-cell-sub">{p.slug}{p.featured ? ' · ★ featured' : ''}</span>
+                          <span className="bi-cell-sub">{p.slug}{p.featured ? ' · ★ featured' : ''}{p.variants?.length ? ` · ${p.variants.length} variant(s)` : ''}</span>
                         </div>
                       </div>
                     </td>

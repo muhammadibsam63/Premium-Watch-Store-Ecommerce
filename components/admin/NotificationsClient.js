@@ -4,6 +4,8 @@ import { api, act, toast, Badge, Empty, Field, PageHead, Pagination, fmtDate } f
 
 export default function NotificationsClient({ customers }) {
   const [rows, setRows] = useState([]);
+  const [broadcasts, setBroadcasts] = useState([]);
+  const [stats, setStats] = useState(null);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
@@ -16,6 +18,7 @@ export default function NotificationsClient({ customers }) {
     try {
       const d = await api(`/api/admin/notifications?page=${p}&limit=20`);
       setRows(d.rows); setTotal(d.total); setPages(d.pages); setPage(d.page);
+      setBroadcasts(d.broadcasts || []); setStats(d.stats || null);
     } catch (e) { toast(e.message, 'error'); }
     setLoading(false);
   }, []);
@@ -30,7 +33,36 @@ export default function NotificationsClient({ customers }) {
 
   return (
     <div>
-      <PageHead eyebrow="System" title="Notifications" sub={`${total} notification(s) sent to customer accounts`} />
+      <PageHead eyebrow="System" title="Notifications"
+        sub="Broadcast to all active customers or message one customer — delivered to their account notifications and audit-logged." />
+      {stats && (
+        <div className="stat-grid" style={{ marginBottom: 18 }}>
+          <div className="stat-card"><p className="muted">Delivered notifications</p><h2>{stats.total}</h2>
+            <p className="muted" style={{ fontSize: 12 }}>one row per recipient</p></div>
+          <div className="stat-card"><p className="muted">Unread</p><h2>{stats.unread}</h2>
+            <p className="muted" style={{ fontSize: 12 }}>still unread in customer accounts</p></div>
+          <div className="stat-card"><p className="muted">Recent broadcasts</p><h2>{broadcasts.length}</h2>
+            <p className="muted" style={{ fontSize: 12 }}>last 10 sends shown below</p></div>
+        </div>
+      )}
+      {broadcasts.length > 0 && (
+        <section className="card" style={{ marginBottom: 18 }}>
+          <h3 style={{ marginTop: 0 }}>Recent broadcasts</h3>
+          <div style={{ display: 'grid', gap: 10 }}>
+            {broadcasts.map((b) => (
+              <div key={b._id} className="flex gap" style={{ flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
+                <span><strong>{b.title}</strong>{' '}
+                  <span className="badge">{b.audience === 'all' ? 'all customers' : 'one customer'}</span>
+                  <span className="muted" style={{ fontSize: 12 }}> by {b.sentByEmail || 'admin'} · {fmtDate(b.at)}</span>
+                </span>
+                <span className="muted" style={{ fontSize: 13 }}>
+                  {b.recipients} recipient(s) · {b.readCount} read
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
       <div className="grid-2" style={{ alignItems: 'start' }}>
         <section className="card">
           <h3 style={{ marginTop: 0 }}>Send notification</h3>
@@ -52,7 +84,7 @@ export default function NotificationsClient({ customers }) {
             <Field label="Title *"><input className="input" required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. The Emerald Collection has arrived" /></Field>
             <Field label="Message *"><textarea className="textarea" rows={3} required value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} /></Field>
             <Field label="Link (optional)"><input className="input" value={form.href} onChange={(e) => setForm({ ...form, href: e.target.value })} placeholder="/collections" /></Field>
-            <button type="submit" className="btn btn-gold" disabled={busy}>{busy ? 'Sending…' : 'Send notification'}</button>
+            <button type="submit" className="btn btn-gold" disabled={busy}>{busy ? 'Sending…' : form.audience === 'all' ? 'Broadcast to all customers' : 'Send notification'}</button>
           </form>
         </section>
         <section className="card">

@@ -3,7 +3,7 @@ import ProfileForm from '@/components/account/ProfileForm.js';
 import { fmtDate } from '@/components/account/accountLib.js';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'My Profile — AUREVÉ' };
+export const metadata = { title: 'My Profile' };
 
 export default async function ProfilePage() {
   const user = await getSessionUser();
@@ -22,7 +22,7 @@ export default async function ProfilePage() {
         user={{
           ...publicUser(user), avatarUrl: user?.avatarUrl || '',
           firstName: user?.firstName || '', lastName: user?.lastName || '',
-          displayName: user?.displayName || '',
+          displayName: user?.displayName || '', gender: user?.gender || '',
           dateOfBirth: user?.dateOfBirth ? new Date(user.dateOfBirth).toISOString().slice(0, 10) : '',
           pendingEmail: user?.pendingEmail || '',
         }}

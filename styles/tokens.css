@@ -1,45 +1,45 @@
 /* ════════════════════════════════════════════════════════════════════
    AUREVÉ WATCHES — design tokens (single source of truth)
    Canonical palette (exact, do not drift):
-     Deep Emerald   #05291F   Royal Emerald  #073B2E
-     Midnight Green #031C16   Champagne Gold #C9A85C
-     Antique Gold   #A88B4D   Warm Ivory     #F1E8D6
-     Soft Cream     #E9DFC9   Dark Charcoal  #151A17
-     Muted Text     #777568
+     Deep Emerald   #052B21   Midnight Green #031C16
+     Obsidian       #07120F   Champagne Gold #C9A75D
+     Metallic Gold  #B89550   Ivory          #F2E9D8
+     Cream          #FAF7EF   Charcoal       #242820
    Legacy token names are remapped onto this palette below so every
    existing surface (home / shop / auth / account / admin) inherits the
-   new identity without markup changes. A few *derived* tints/shades are
+   identity without markup changes. A few *derived* tints/shades are
    used only where the exact palette cannot do the job alone:
-     · light card surface must sit lighter than the ivory page, or
-       light-on-light separation disappears;
+     · a royal action green between Deep and the dial tones;
+     · a sand band between Ivory and Cream so adjacent light surfaces
+       always separate (Cream is the raised card surface — warm, never
+       hospital-white);
      · small gold/muted text on ivory needs a deepened shade for AA
-       (exact Champagne on Warm Ivory is 1.87:1, Antique 2.67:1,
-       Muted Text 3.81:1 — all fail small-text AA);
-     · muted text on midnight needs a lightened shade (exact Muted
-       Text on Midnight Green is 3.83:1).
-   Verified contrast (WCAG relative luminance):
-     Warm Ivory on Deep Emerald 12.84 · on Royal 10.31 · on Midnight 14.60
-     Champagne on Deep 6.88 · on Midnight 7.82 · on Royal 5.52
-     Antique on Deep 4.81 · Charcoal on Warm Ivory 14.47 · on Soft Cream 13.31
-     Charcoal on Champagne 7.75 · Deep Emerald on Warm Ivory 12.84
-     --gold-muted #75602F on Warm Ivory 4.97 · on Soft Cream 4.57
-     --muted-dark #575549 on Warm Ivory 6.16 · on Soft Cream 5.66
+       (exact Champagne on Ivory is ~1.9:1, Metallic ~2.4:1);
+     · muted text on midnight needs a lightened shade.
+   Contrast (WCAG relative luminance, approx.):
+     Ivory on Deep ~13.4 · on Midnight ~14.9 · on Obsidian ~15.6
+     Champagne on Deep ~6.6 · on Midnight ~7.4 · Charcoal on Ivory ~13.2
+     Charcoal on Cream ~14.6 · Deep on Ivory ~13.4
+     --gold-muted #75602F on Ivory ~4.9 · --muted-dark #575549 ~6.0
    ════════════════════════════════════════════════════════════════════ */
 :root{
   /* ── Canonical palette (exact) ── */
-  --emerald-deep:#05291F;       /* Deep Emerald */
-  --emerald-royal:#073B2E;      /* Royal Emerald */
+  --emerald-deep:#052B21;       /* Deep Emerald */
+  --emerald-royal:#073B2E;      /* derived royal action green */
+  --obsidian:#07120F;           /* Obsidian */
   --midnight-green:#031C16;     /* Midnight Green */
-  --champagne-gold:#C9A85C;     /* Champagne Gold */
-  --antique-gold:#A88B4D;       /* Antique Gold */
-  --warm-ivory:#F1E8D6;         /* Warm Ivory */
-  --soft-cream:#E9DFC9;         /* Soft Cream */
-  --dark-charcoal:#151A17;      /* Dark Charcoal */
+  --champagne-gold:#C9A75D;     /* Champagne Gold */
+  --antique-gold:#B89550;       /* Metallic Gold */
+  --metallic-gold:#B89550;      /* Metallic Gold */
+  --warm-ivory:#F2E9D8;         /* Ivory */
+  --soft-cream:#E7DCC4;         /* derived sand band (Ivory × Metallic) */
+  --cream-spec:#FAF7EF;         /* Cream */
+  --dark-charcoal:#242820;      /* Charcoal */
   --muted-text:#777568;         /* Muted Text */
 
   /* ── Derived tints/shades (palette-based, see header note) ── */
   --champagne-light:color-mix(in srgb,var(--champagne-gold) 68%,var(--warm-ivory));
-  --surface-raised:color-mix(in srgb,var(--warm-ivory) 58%,#FFFFFF);
+  --surface-raised:var(--cream-spec); /* Cream raised surface */
   --gold-muted:#75602F;
   --muted-dark:#575549;
   --muted-on-dark:color-mix(in srgb,var(--muted-text) 42%,var(--warm-ivory));
@@ -57,7 +57,7 @@
   --deep-forest:var(--midnight-green);
   --dark-emerald:var(--emerald-deep);
   --deep-emerald:var(--emerald-deep);
-  --forest:var(--midnight-green);
+  --forest:var(--obsidian);
   --deep:var(--midnight-green);
   --surface:var(--emerald-deep);
   --gold:var(--champagne-gold);
@@ -69,7 +69,7 @@
   --ivory-2:var(--soft-cream);
   --muted-ivory:var(--soft-cream);
   --warm-cream:var(--soft-cream);
-  --cream:var(--soft-cream);
+  --cream:var(--cream-spec);
   --soft-surface:var(--surface-raised);
   --paper:var(--surface-raised);
   --white:var(--surface-raised);
@@ -80,17 +80,17 @@
   --muted:var(--muted-on-dark); /* audited: --muted is only used on dark grounds */
 
   /* ── Lines / gradients / shadows ── */
-  --border:rgba(201,168,92,.28);
+  --border:rgba(201,167,93,.30);
   --line:var(--border);
   --line-soft:rgba(7,59,46,.16);
-  --line-strong:rgba(201,168,92,.5);
-  --grad-gold:linear-gradient(120deg,#A88B4D,#C9A85C 45%,#DEC78E 70%,#C9A85C);
-  --grad-emerald:radial-gradient(120% 140% at 80% 0%,#073B2E 0%,#05291F 45%,#031C16 100%);
-  --grad-forest:linear-gradient(180deg,#05291F 0%,#031C16 100%);
-  --grad-ivory:linear-gradient(180deg,#F1E8D6 0%,#E9DFC9 100%);
+  --line-strong:rgba(201,167,93,.52);
+  --grad-gold:linear-gradient(120deg,#B89550,#C9A75D 45%,#E2CC96 70%,#C9A75D);
+  --grad-emerald:radial-gradient(120% 140% at 80% 0%,#073B2E 0%,#052B21 45%,#031C16 100%);
+  --grad-forest:linear-gradient(180deg,#052B21 0%,#07120F 100%);
+  --grad-ivory:linear-gradient(180deg,#FAF7EF 0%,#F2E9D8 100%);
   --shadow:0 30px 70px -28px rgba(3,28,22,.45);
   --shadow-sm:0 14px 34px -16px rgba(3,28,22,.35);
-  --shadow-gold:0 18px 44px -18px rgba(168,139,77,.55);
+  --shadow-gold:0 18px 44px -18px rgba(184,149,80,.55);
 
   /* ── Typography: serif display / sans UI ── */
   --font-display:'Cormorant Garamond',Georgia,'Times New Roman',serif;

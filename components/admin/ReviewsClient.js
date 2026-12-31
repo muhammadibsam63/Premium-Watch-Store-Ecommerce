@@ -11,7 +11,11 @@ export default function ReviewsClient({ reviews: initialReviews, questions: init
 
   async function moderate(r, status) {
     const res = await act(setBusy, () => api(`/api/admin/reviews/${r._id}`, { method: 'PATCH', body: { status } }), (x) => x.message);
-    if (res) setReviews((s) => s.map((x) => x._id === r._id ? { ...x, status } : x));
+    if (res?.review) setReviews((s) => s.map((x) => x._id === r._id ? res.review : x));
+  }
+  async function feature(r, featured) {
+    const res = await act(setBusy, () => api(`/api/admin/reviews/${r._id}`, { method: 'PATCH', body: { featured } }), (x) => x.message);
+    if (res?.review) setReviews((s) => s.map((x) => x._id === r._id ? res.review : x));
   }
   async function removeReview(r) {
     if (!window.confirm('Delete this review permanently?')) return;
@@ -53,12 +57,16 @@ export default function ReviewsClient({ reviews: initialReviews, questions: init
                 <span className="gold" aria-label={`${r.rating} stars`}>{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</span>
                 <strong>{r.title || 'Review'}</strong><Badge value={r.status} />
                 {r.verifiedPurchase && <span className="badge badge-green">verified purchase</span>}
+                {r.featured && r.status === 'approved' && <span className="badge badge-green">featured testimonial</span>}
                 <span className="muted" style={{ fontSize: 13 }}>{r.authorName || 'Customer'} · {r.productSlug || ''} · {fmtDate(r.createdAt)}</span>
               </div>
               <p style={{ margin: '10px 0' }}>{r.body}</p>
               <div className="flex gap" style={{ flexWrap: 'wrap' }}>
                 {r.status !== 'approved' && <button type="button" className="btn btn-gold btn-sm" disabled={busy} onClick={() => moderate(r, 'approved')}>Approve</button>}
                 {r.status !== 'rejected' && <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => moderate(r, 'rejected')}>Reject</button>}
+                {r.status === 'approved' && !r.featured && <button type="button" className="btn btn-gold btn-sm" disabled={busy} onClick={() => feature(r, true)}>★ Feature</button>}
+                {r.featured && <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => feature(r, false)}>Unfeature</button>}
+                {r.status !== 'hidden' && <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => moderate(r, 'hidden')}>Hide</button>}
                 {r.status !== 'pending' && <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => moderate(r, 'pending')}>Back to pending</button>}
                 <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => removeReview(r)}>Delete</button>
               </div>

@@ -6,9 +6,9 @@ import {
   ProductRow, RecentlyViewed, TrustSection, MaterialsSection, InstagramSection,
   MarqueeStrip, SectionHead,
   SignatureEmerald, AutomaticShowcase, ChronographShowcase,
-  SignatureCollections, FeaturedCollections, ComposingPromo,
+  SignatureCollections, FeaturedCollections, ComposingPromo, CompareShowcase,
 } from '@/components/HomeSections';
-import { getProducts, getCollections, getHeroSlides, getApprovedReviews, getSettings, getJournal, ratingMap, serialize } from '@/lib/data';
+import { getProducts, getCollections, getHeroSlides, getFeaturedTestimonials, getSettings, getJournal, ratingMap, serialize } from '@/lib/data';
 import { connectDB } from '@/lib/db';
 import { Banner } from '@/lib/models';
 import { HOMEPAGE_SECTIONS } from '@/lib/utils';
@@ -42,7 +42,7 @@ export default async function HomePage() {
     getProducts({ bestseller: true }, { soldCount: -1 }, 8),
     getProducts({ newArrival: true }, { createdAt: -1 }, 7),
     getProducts({ limited: true }, { createdAt: -1 }, 4),
-    getApprovedReviews(3), getJournal(3),
+    getFeaturedTestimonials(3), getJournal(3),
     Banner.find({ placement: 'promo', active: true }).sort({ sortOrder: 1 }).limit(3).lean().then(serialize),
     getProducts({ collectionSlug: 'emerald-royal' }, { featured: -1, createdAt: -1 }, 4),
     getProducts({ categorySlugs: 'automatic-watches' }, { featured: -1, soldCount: -1 }, 6),
@@ -56,7 +56,12 @@ export default async function HomePage() {
     if (signatureWatches.length >= 8) break;
     if (!signatureWatches.some((x) => x.slug === p.slug)) signatureWatches.push(p);
   }
-  const allSlugs = [...featured, ...signatureWatches, ...newArrivals, ...limited, ...signature, ...automatics].map((p) => p.slug);
+  const comparePool = [];
+  for (const p of [...signatureWatches, ...featured, ...chronographs, ...automatics, ...newArrivals, ...limited]) {
+    if (comparePool.length >= 12) break;
+    if (!comparePool.some((x) => x.slug === p.slug)) comparePool.push(p);
+  }
+  const allSlugs = [...featured, ...signatureWatches, ...newArrivals, ...limited, ...signature, ...automatics, ...comparePool].map((p) => p.slug);
   const ratings = await ratingMap([...new Set(allSlugs)]);
   const instaImgs = [...new Set([...featured, ...bestsellers, ...newArrivals].map((p) => p.images?.[0]?.url).filter(Boolean))];
   const orderedCollections = collectionSlugs.length
@@ -67,8 +72,14 @@ export default async function HomePage() {
   /* Section visibility + order from Homepage Studio (flat booleans +
      sectionOrder in StoreSettings.homepage). */
   const knownSections = HOMEPAGE_SECTIONS.map(([k]) => k);
-  const sectionOrder = [...(Array.isArray(hp.sectionOrder) ? hp.sectionOrder.filter((k) => knownSections.includes(k)) : []),
-    ...knownSections.filter((k) => !(hp.sectionOrder || []).includes(k))];
+  const savedOrder = Array.isArray(hp.sectionOrder) ? hp.sectionOrder.filter((k) => knownSections.includes(k)) : [];
+  const sectionOrder = [...savedOrder];
+  for (const key of knownSections) {
+    if (sectionOrder.includes(key)) continue;
+    const prev = knownSections.slice(0, knownSections.indexOf(key)).reverse()
+      .find((k) => sectionOrder.includes(k));
+    sectionOrder.splice(prev ? sectionOrder.indexOf(prev) + 1 : 0, 0, key);
+  }
 
   const sections = {
     collections: (
@@ -137,6 +148,9 @@ export default async function HomePage() {
                 <AutomaticShowcase products={automatics} ratings={ratings} />
               </>
             )}</>
+    ),
+    compare: (
+      <CompareShowcase products={comparePool} ratings={ratings} />
     ),
     buildYourWatch: (
       <>{      (
@@ -278,6 +292,11 @@ export default async function HomePage() {
                             <figcaption>
                               <strong>{r.authorName}</strong>
                               {r.verifiedPurchase && <span className="badge badge-green">Verified Purchase</span>}
+                              {r.productSlug && (
+                                <Link className="review-product" href={`/product/${r.productSlug}`}>
+                                  {r.productSlug.replace(/-/g, ' ')}
+                                </Link>
+                              )}
                             </figcaption>
                           </figure>
                         </Reveal>
@@ -288,7 +307,7 @@ export default async function HomePage() {
                       <div className="empty card reviews-empty">
                         <Star size={32} aria-hidden="true" />
                         <h3>The first reviews are being written</h3>
-                        <p>Only verified owner reviews appear here — no fabricated praise, ever. Own an AUREVÉ? Share your experience from the product page.</p>
+                        <p>Only genuine owner reviews that have been approved and featured by the atelier appear here — no fabricated praise, ever. Own an AUREVÉ? Share your experience from the product page.</p>
                         <Link className="btn btn-ghost" href="/shop">Explore the Collection</Link>
                       </div>
                     </Reveal>

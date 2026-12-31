@@ -3,7 +3,7 @@ import { getSessionUser, publicUser } from '@/lib/auth.js';
 import SecurityPanel from '@/components/account/SecurityPanel.js';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Security Settings — AUREVÉ' };
+export const metadata = { title: 'Security Settings' };
 
 function jwtPayload(token) {
   try {

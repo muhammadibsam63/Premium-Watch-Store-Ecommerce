@@ -36,7 +36,7 @@ export default function AuthShell({ eyebrow, title, subtitle, image = IMG, image
     <main className="authx" ref={root}>
       <ToastHost />
       <section className="authx-visual" aria-label="AUREVÉ — Timeless by design">
-        <img className="authx-bg" src={image} alt={imageAlt} />
+        <img className="authx-bg" src={image} alt={imageAlt} fetchPriority="high" decoding="async" />
         <span className="authx-ring" aria-hidden="true" />
         <a href="/" className="authx-brand authx-reveal" aria-label="AUREVÉ home">
           <span className="word">AUREVÉ<sup>®</sup></span>

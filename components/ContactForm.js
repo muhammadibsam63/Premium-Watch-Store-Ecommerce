@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { Send, Check } from 'lucide-react';
+const Fa = ({ c, s = 16 }) => <i className={c} aria-hidden="true" style={{ fontSize: s, lineHeight: 1, flex: 'none' }} />;
 import { api, useStore } from './StoreProvider';
 export default function ContactForm() {
   const [form, setForm] = useState({ name: '', email: '', phone: '', subject: 'General enquiry', message: '', orderNumber: '' });
@@ -25,7 +25,7 @@ export default function ContactForm() {
         For anything urgent, WhatsApp <a href="https://wa.me/923228742404" style={{ color: 'var(--gold-muted)', fontWeight: 700 }}>03228742404</a>.</p>
       <button className="lx-btn ghost" style={{ marginTop: '1.5rem' }}
         onClick={() => { setDone(false); setForm({ name: '', email: '', phone: '', subject: 'General enquiry', message: '', orderNumber: '' }); }}>
-        <Check size={15} /> Send Another Message
+        <Fa c="fa-solid fa-check" s={13} /> Send Another Message
       </button>
     </div>
   );
@@ -51,7 +51,7 @@ export default function ContactForm() {
         <textarea id="ct-msg" className="lx-textarea" required value={form.message} onChange={set('message')}
           placeholder="How can the atelier help?" /></div>
       <button className="lx-btn gold block" disabled={busy}>
-        <Send size={16} /> {busy ? 'Sending…' : 'Send Message'}
+        <Fa c="fa-regular fa-paper-plane" s={14} /> {busy ? 'Sending…' : 'Send Message'}
       </button>
       <p className="lx-hint" style={{ textAlign: 'center' }}>A human replies within one working day.</p>
     </form>

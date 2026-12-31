@@ -1,4 +1,4 @@
-import { Category, Collection, Order, Product, User } from '@/lib/models';
+import { ActivityLog, Category, Collection, Order, Product, User } from '@/lib/models';
 import { bad } from './_helpers';
 
 /* ── AUREVÉ Admin BI + catalogue server logic ──────────────────────────────
@@ -84,6 +84,7 @@ export async function getDashboardData(range) {
     totalCustomers, pendingCustomers, productAgg, pendingOrdersNow,
     byCollectionRows, bestSellerRows, recentOrders, recentRegistrations,
     collections, lowOutProducts,
+    customerAgg, orderTotalsAgg, recentActivity,
   ] = await Promise.all([
     Order.aggregate([{ $match: inRange }, { $group: { _id: '$status', count: { $sum: 1 }, revenue: { $sum: { $ifNull: ['$total', 0] } } } }]),
     Order.aggregate([
@@ -180,6 +181,42 @@ export async function getDashboardData(range) {
     Product.find({ $expr: { $lte: ['$stock', { $ifNull: ['$lowStockThreshold', 3] }] } })
       .sort({ stock: 1, updatedAt: -1 }).limit(8)
       .select('name slug sku stock lowStockThreshold status images').lean(),
+    // Customer lifecycle snapshot (all-time, role=customer only).
+    User.aggregate([
+      { $match: { role: 'customer' } },
+      {
+        $group: {
+          _id: null,
+          registered: { $sum: 1 },
+          verified: { $sum: { $cond: ['$emailVerified', 1, 0] } },
+          active: { $sum: { $cond: [{ $eq: ['$status', 'active'] }, 1, 0] } },
+          suspended: { $sum: { $cond: [{ $eq: ['$status', 'suspended'] }, 1, 0] } },
+          pending: { $sum: { $cond: [{ $eq: ['$status', 'pending'] }, 1, 0] } },
+          deleted: { $sum: { $cond: [{ $eq: ['$status', 'deleted'] }, 1, 0] } },
+        },
+      },
+    ]),
+    // Order snapshot (all-time): pending fulfilment + completed.
+    Order.aggregate([
+      {
+        $group: {
+          _id: null,
+          total: { $sum: 1 },
+          pending: { $sum: { $cond: [{ $in: ['$status', OPEN_ORDER_STATUSES] }, 1, 0] } },
+          completed: { $sum: { $cond: [{ $eq: ['$status', 'delivered'] }, 1, 0] } },
+          revenueAllTime: {
+            $sum: {
+              $cond: [
+                { $in: ['$status', ['cancelled', 'refunded']] }, 0,
+                { $ifNull: ['$total', 0] },
+              ],
+            },
+          },
+        },
+      },
+    ]),
+    ActivityLog.find().sort({ createdAt: -1 }).limit(8)
+      .select('actor actorRole action entity entityId details createdAt').lean(),
   ]);
 
   const statusMap = Object.fromEntries(orderStatusRows.map((r) => [r._id, r]));
@@ -248,6 +285,17 @@ export async function getDashboardData(range) {
       revenue, totalOrders, validOrders,
       aov: validOrders ? Math.round(revenue / validOrders) : 0,
       totalCustomers, newCustomers, pendingCustomers,
+      // Customer lifecycle (all-time snapshot)
+      registeredCustomers: customerAgg[0]?.registered || 0,
+      verifiedCustomers: customerAgg[0]?.verified || 0,
+      activeCustomers: customerAgg[0]?.active || 0,
+      suspendedCustomers: customerAgg[0]?.suspended || 0,
+      pendingVerificationCustomers: customerAgg[0]?.pending || 0,
+      deletedCustomers: customerAgg[0]?.deleted || 0,
+      // Orders (all-time snapshot; range figures above stay range-scoped)
+      ordersAllTime: orderTotalsAgg[0]?.total || 0,
+      completedOrders: orderTotalsAgg[0]?.completed || 0,
+      revenueAllTime: orderTotalsAgg[0]?.revenueAllTime || 0,
       totalProducts: inv.total, published: inv.published, draft: inv.draft, archived: inv.archived,
       featured: inv.featured, lowStock: inv.lowStock, outOfStock: inv.outOfStock,
       pendingOrders: pendingOrdersNow, pendingInRange,
@@ -268,6 +316,11 @@ export async function getDashboardData(range) {
     recentRegistrations: recentRegistrations.map((u) => ({
       id: String(u._id), name: u.name, email: u.email, status: u.status,
       emailVerified: !!u.emailVerified, createdAt: u.createdAt,
+    })),
+    recentActivity: recentActivity.map((a) => ({
+      id: String(a._id), actor: a.actor || 'system', actorRole: a.actorRole || '',
+      action: a.action || '', entity: a.entity || '', details: a.details || '',
+      createdAt: a.createdAt,
     })),
     inventory: {
       total: inv.total, published: inv.published, draft: inv.draft, archived: inv.archived,

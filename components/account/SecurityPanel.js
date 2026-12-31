@@ -80,7 +80,7 @@ export default function SecurityPanel({ user, session }) {
             </>}
       </section>
 
-      <section className="card acct-reveal">
+      <section className="card acct-reveal" id="change-password" aria-label="Change password">
         <h2><i className="fa-solid fa-key" aria-hidden="true" style={{ color: 'var(--gold-muted)', marginRight: 10 }} />Change password</h2>
         <p className="acct-muted" style={{ marginTop: 0 }}>
           Changing your password signs out every other device. This device stays signed in.

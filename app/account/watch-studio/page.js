@@ -3,7 +3,7 @@ import WatchStudio from '@/components/account/WatchStudio.js';
 import { watchConfigs } from '@/components/account/accountLib.js';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'My Watch Studio — AUREVÉ' };
+export const metadata = { title: 'My Watch Studio' };
 
 export default async function WatchStudioPage() {
   const user = await getSessionUser();

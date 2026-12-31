@@ -3,7 +3,7 @@ import RecentlyViewedGrid from '@/components/account/RecentlyViewedGrid.js';
 import { recentlyViewed } from '@/components/account/accountLib.js';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Recently Viewed — AUREVÉ' };
+export const metadata = { title: 'Recently Viewed' };
 
 export default async function RecentlyViewedPage() {
   const user = await getSessionUser();

@@ -9,10 +9,14 @@ export const dynamic = 'force-dynamic';
 
 const ACTIONS = {
   publish: { status: 'published' }, unpublish: { status: 'draft' }, archive: { status: 'archived' },
+  // Unarchive restores to draft — never silently back to the live store;
+  // publish explicitly when the product is ready.
+  unarchive: { status: 'draft' },
   feature: { featured: true }, unfeature: { featured: false },
 };
 const LABELS = {
   publish: 'published', unpublish: 'moved to draft', archive: 'archived',
+  unarchive: 'unarchived (now draft — publish to relist)',
   feature: 'featured', unfeature: 'unfeatured', delete: 'deleted',
 };
 

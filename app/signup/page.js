@@ -2,7 +2,11 @@ import { Suspense } from 'react';
 import AuthShell from '@/components/account/AuthShell.js';
 import { SignupForm } from '@/components/account/AuthForms.js';
 
-export const metadata = { title: 'Create Account — AUREVÉ' };
+export const metadata = {
+  title: 'Create Account',
+  description: 'Create your AUREVÉ account for orders, wishlist, faster checkout and private previews.',
+  robots: { index: false, follow: false },
+};
 export default function SignupPage() {
   return (
     <AuthShell image="/images/greenNato.jpg" imageAlt="AUREVÉ emerald timepiece on a green strap" eyebrow="Join the atelier" title={<>Create Your <em>Account</em></>}

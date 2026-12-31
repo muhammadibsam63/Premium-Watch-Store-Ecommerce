@@ -3,7 +3,7 @@ import SupportCenter from '@/components/account/SupportCenter.js';
 import { ownTickets, ownOrders, SUPPORT_CATEGORIES } from '@/components/account/accountLib.js';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Support Center — AUREVÉ' };
+export const metadata = { title: 'Support Center' };
 
 export default async function SupportPage({ searchParams }) {
   const user = await getSessionUser();

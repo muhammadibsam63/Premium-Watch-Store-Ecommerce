@@ -6,7 +6,7 @@ import ReviewsList from '@/components/account/ReviewsList.js';
 import { ownOrders } from '@/components/account/accountLib.js';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'My Reviews — AUREVÉ' };
+export const metadata = { title: 'My Reviews' };
 
 export default async function ReviewsPage() {
   const user = await getSessionUser();

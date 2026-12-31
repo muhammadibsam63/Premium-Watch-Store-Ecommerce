@@ -142,8 +142,8 @@ export default function Preloader() {
     const r1 = major ? 84 : 88;
     return (
       <line key={i}
-        x1={100 + r1 * Math.sin(a)} y1={100 - r1 * Math.cos(a)}
-        x2={100 + 93 * Math.sin(a)} y2={100 - 93 * Math.cos(a)}
+        x1={(100 + r1 * Math.sin(a)).toFixed(3)} y1={(100 - r1 * Math.cos(a)).toFixed(3)}
+        x2={(100 + 93 * Math.sin(a)).toFixed(3)} y2={(100 - 93 * Math.cos(a)).toFixed(3)}
         stroke={major ? 'rgba(232,206,145,.85)' : 'rgba(201,168,92,.38)'}
         strokeWidth={major ? 1.6 : 1} />
     );
@@ -168,8 +168,8 @@ export default function Preloader() {
             className="apl-ring-progress"
             cx="100" cy="100" r="76"
             stroke="url(#aplGold)" strokeWidth="2.4" strokeLinecap="round"
-            strokeDasharray={2 * Math.PI * 76}
-            strokeDashoffset={2 * Math.PI * 76}
+            strokeDasharray={(2 * Math.PI * 76).toFixed(3)}
+            strokeDashoffset={(2 * Math.PI * 76).toFixed(3)}
             transform="rotate(-90 100 100)"
           />
           <defs>

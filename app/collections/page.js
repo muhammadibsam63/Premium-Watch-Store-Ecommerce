@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Reveal } from '@/components/Motion';
 import { getCollections, getProducts } from '@/lib/data';
 import { ArrowRight } from 'lucide-react';
+import { fmtPKR, productPrice } from '@/lib/utils';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Collections', description: 'Explore AUREVÉ collections: Emerald Royal, Heritage, Chronograph Atelier, Minimalist and Limited Editions.' };
@@ -31,7 +32,9 @@ export default async function CollectionsPage() {
           {collections.length ? (
             <div className="collection-grid">
               {collections.map((c, i) => {
-                const count = products.filter((p) => p.collectionSlug === c.slug).length;
+                const inCollection = products.filter((p) => p.collectionSlug === c.slug);
+                const count = inCollection.length;
+                const fromPrice = count ? Math.min(...inCollection.map((p) => productPrice(p))) : null;
                 return (
                   <Reveal key={c.slug} delay={i * 0.07}>
                     <Link href={`/collections/${c.slug}`} className="collection-card" style={{ height: '100%', minHeight: 300 }}>
@@ -42,7 +45,8 @@ export default async function CollectionsPage() {
                         <h3 style={{ marginTop: '.5rem' }}>{c.name}</h3>
                         {c.description && <p className="small" style={{ color: 'rgba(234,226,211,.85)', marginTop: '.45rem', lineHeight: 1.65 }}>{c.description}</p>}
                         <span className="lx-explore-link">
-                          Explore {count ? `· ${count} piece${count === 1 ? '' : 's'}` : ''} <ArrowRight size={15} />
+                          Explore {count ? `· ${count} piece${count === 1 ? '' : 's'}` : ''}
+                          {fromPrice ? ` · from ${fmtPKR(fromPrice)}` : ''} <ArrowRight size={15} />
                         </span>
                       </div>
                     </Link>

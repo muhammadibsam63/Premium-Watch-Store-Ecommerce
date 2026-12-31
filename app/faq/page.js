@@ -1,7 +1,7 @@
 import FaqAccordion from '@/components/FaqAccordion';
 import Link from 'next/link';
 import { Reveal } from '@/components/Motion';
-import { MessageCircle, Mail } from 'lucide-react';
+const Fa = ({ c, s = 16 }) => <i className={c} aria-hidden="true" style={{ fontSize: s, lineHeight: 1, flex: 'none' }} />;
 export const metadata = { title: 'FAQs' };
 export default function FaqPage() {
   return (
@@ -31,9 +31,9 @@ export default function FaqPage() {
               </p>
               <div style={{ display: 'flex', gap: '.7rem', justifyContent: 'center', flexWrap: 'wrap' }}>
                 <a className="lx-btn gold" href="https://wa.me/923228742404" target="_blank" rel="noreferrer">
-                  <MessageCircle size={16} /> WhatsApp 03228742404
+                  <Fa c="fa-brands fa-whatsapp" s={17} /> WhatsApp 03228742404
                 </a>
-                <Link className="lx-btn light" href="/contact"><Mail size={16} /> Contact Form</Link>
+                <Link className="lx-btn light" href="/contact"><Fa c="fa-regular fa-envelope" s={15} /> Contact Form</Link>
               </div>
             </div>
           </Reveal>
