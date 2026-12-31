@@ -11,6 +11,7 @@ import Logo from './Logo';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { api, useStore } from './StoreProvider';
+import { SIGNATURE_DATA_URI } from '@/lib/signature';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -180,7 +181,7 @@ export default function Footer() {
           <span>© 2026 AUREVÉ® WATCHES. All rights reserved.</span>
           <span className="fc-signature">
             <span className="fc-signature-label">Designed &amp; Engineered by Md. Ibsam</span>
-            <img className="fc-signature-img" src="/images/md-ibsam-signature.png"
+            <img className="fc-signature-img" src={SIGNATURE_DATA_URI}
               alt="Md. Ibsam signature" width="477" height="201" loading="lazy" decoding="async" />
           </span>
           <span className="footer-legal">
