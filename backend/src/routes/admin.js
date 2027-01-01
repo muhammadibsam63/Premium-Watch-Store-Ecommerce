@@ -1,0 +1,20 @@
+import { Router } from 'express';
+import * as c from '../controllers/adminController.js';
+import { requireAdmin } from '../middleware/auth.js';
+
+const r = Router();
+r.get('/dashboard', requireAdmin('dashboard'), c.dashboard);
+r.get('/users', requireAdmin('users'), c.listUsers);
+r.get('/users/:id', requireAdmin('users'), c.getUser);
+r.post('/users/:id/actions', requireAdmin('users'), c.userAction);
+r.get('/products', requireAdmin('products'), c.listAdminProducts);
+r.post('/products', requireAdmin('products'), c.createProduct);
+r.patch('/products/:id', requireAdmin('products'), c.updateProduct);
+r.post('/products/:id/duplicate', requireAdmin('products'), c.duplicateProduct);
+r.delete('/products/:id', requireAdmin('products'), c.deleteProduct);
+r.get('/orders', requireAdmin('orders'), c.listAdminOrders);
+r.patch('/orders/:id', requireAdmin('orders'), c.updateOrder);
+r.get('/refunds', requireAdmin('refunds'), c.listRefunds);
+r.post('/refunds', requireAdmin('refunds'), c.createAdminRefund);
+r.patch('/refunds/:id', requireAdmin('refunds'), c.transitionAdminRefund);
+export default r;

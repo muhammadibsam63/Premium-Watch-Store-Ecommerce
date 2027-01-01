@@ -1,0 +1,20 @@
+import { Router } from 'express';
+import * as c from '../controllers/commerceController.js';
+import { validate } from '../middleware/validate.js';
+import { requireUser } from '../middleware/auth.js';
+import { writeLimiter } from '../middleware/rateLimit.js';
+
+const r = Router();
+r.get('/cart', c.getCart);
+r.post('/cart', validate(c.cartSchema), c.updateCart);
+r.get('/wishlist', c.getWishlist);
+r.post('/wishlist', c.toggleWishlist);
+r.post('/checkout', writeLimiter, validate(c.checkoutSchema), c.checkout);
+r.get('/orders/track', c.trackOrder);
+r.get('/orders/mine', requireUser, c.myOrders);
+r.get('/reviews', c.listReviews);
+r.post('/reviews', requireUser, writeLimiter, c.createReview);
+r.post('/newsletter', writeLimiter, c.subscribeNewsletter);
+r.get('/newsletter', c.unsubscribeNewsletter);
+r.post('/contact', writeLimiter, validate(c.contactSchema), c.contact);
+export default r;

@@ -17,6 +17,14 @@ npm run dev
 Without `MONGODB_URI` in local development, a persistent local MongoDB is used in `.aureve-db`
 and the catalogue seeds automatically. In production `MONGODB_URI` and `SESSION_SECRET` are required.
 
+## Backend (Express)
+A standalone **Node.js + Express + Mongoose** API server lives in
+[`backend/`](backend/README.md) — same Atlas database/collections and the
+same session cookie/JWT as this Next.js app, so both backends share one
+source of truth. Run it with `cd backend && npm install && npm run dev`
+(see `backend/README.md` for the full API table). The storefront itself
+keeps using its built-in Next.js API routes.
+
 ## Integrations (honest states)
 - **Payments:** Cash on Delivery works end-to-end. Online payment activates only when
   `PAYMENT_PROVIDER_KEY`/`PAYMENT_WEBHOOK_SECRET` are configured; webhook signatures are verified

@@ -1,0 +1,21 @@
+import { Router } from 'express';
+import * as c from '../controllers/authController.js';
+import { validate } from '../middleware/validate.js';
+import { requireUser } from '../middleware/auth.js';
+import { authLimiter } from '../middleware/rateLimit.js';
+
+const r = Router();
+r.use(authLimiter);
+r.post('/signup', validate(c.signupSchema), c.signup);
+r.post('/register', validate(c.signupSchema), c.signup);
+r.post('/login', validate(c.loginSchema), c.login);
+r.post('/logout', c.logout);
+r.get('/me', requireUser, c.me);
+r.post('/verify', validate(c.verifySchema), c.verify);
+r.post('/verify-email', validate(c.verifySchema), c.verify);
+r.post('/resend-verify', c.resendVerify);
+r.post('/forgot', c.forgot);
+r.post('/forgot-password', c.forgot);
+r.post('/reset', validate(c.resetSchema), c.reset);
+r.post('/reset-password', validate(c.resetSchema), c.reset);
+export default r;
