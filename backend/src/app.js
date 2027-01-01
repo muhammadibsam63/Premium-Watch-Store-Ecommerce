@@ -25,6 +25,7 @@ app.use(cors({
     return cb(new Error('Origin not allowed by CORS'));
   },
   credentials: true,
+  exposedHeaders: ['Content-Disposition','X-Export-Count'],
 }));
 app.use(express.json({ limit: '1mb', verify: (req, _res, buf) => { req.rawBody = buf; } }));
 // CSRF: cookie-authenticated mutations must come from an allowed origin.

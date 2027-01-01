@@ -89,6 +89,7 @@ r.post('/products/import', requireAdmin('products'), b.importProducts);
 r.get('/products/:id', requireAdmin('products'), b.getAdminProduct);
 
 // Reviews / questions / testimonials
+r.get('/questions', requireAdmin('reviews'), b.listQuestions);
 r.patch('/questions/:id', requireAdmin('reviews'), b.patchQuestion);
 r.delete('/questions/:id', requireAdmin('reviews'), b.deleteQuestion);
 r.patch('/reviews/:id', requireAdmin('reviews'), b.patchReview);

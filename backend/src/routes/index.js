@@ -17,6 +17,6 @@ r.use('/', catalogRoutes);
 r.use('/', commerceRoutes);
 r.use('/account', accountRoutes);
 r.use('/', publicExtraRoutes);
-r.use('/admin', adminRoutes);
 r.use('/admin', adminExtraRoutes);
+r.use('/admin', adminRoutes);
 export default r;

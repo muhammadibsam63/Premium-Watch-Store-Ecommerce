@@ -16,6 +16,7 @@ import {
   WatchConfig, Wishlist,
 } from '../models/index.js';
 import { logActivity, hashPassword } from '../middleware/auth.js';
+import { asyncHandler } from '../middleware/error.js';
 import {
   canUserAction, esc, fmtPKR, hasPermission, isStaff, karachiDayStart,
   slugify, CUSTOMER_ACTIVITY_EVENTS, HOMEPAGE_SECTIONS, ORDER_STATUSES,
@@ -2080,3 +2081,5 @@ export const listProductsFull = h(async (req, res) => {
     role: req.user.role,
   });
 });
+
+export const listQuestions = asyncHandler(async (req,res)=>{ await connectDB(); const questions=await Question.find({}).sort({createdAt:-1}).limit(200).lean(); res.json({questions:JSON.parse(JSON.stringify(questions)),data:{questions:JSON.parse(JSON.stringify(questions))}}); });

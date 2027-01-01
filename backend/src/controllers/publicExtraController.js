@@ -42,7 +42,7 @@ import crypto from 'crypto';
 import { connectDB } from '../config/db.js';
 import {
   Product, Category, Collection, BlogPost, StoreSettings, Banner, Review,
-  CustomizerOption, WatchConfig, Question, Order, PaymentTx,
+  CustomizerOption, WatchConfig, Question, Order, PaymentTx, Page,
 } from '../models/index.js';
 import { asyncHandler } from '../middleware/error.js';
 import { trackEvent, customPrice } from '../services/commerce.js';
@@ -314,3 +314,10 @@ export const publicRatings = asyncHandler(async (req, res) => {
   for (const r of rows) ratings[r._id] = { avg: Math.round(r.avg * 10) / 10, count: r.count };
   return res.json({ ratings });
 });
+
+// Gap endpoints for frontend SSR (stream E)
+export const publicBanners = asyncHandler(async (req,res)=>{ await connectDB(); const q={active:true}; if(req.query.placement) q.placement=req.query.placement; const banners=await Banner.find(q).sort({sortOrder:1,createdAt:1}).lean(); res.json({banners:serialize(banners)}); });
+export const publicPage = asyncHandler(async (req,res)=>{ await connectDB(); const page=await Page.findOne({slug:req.params.slug}).lean(); if(!page) return res.status(404).json({error:'Page not found'}); res.json({page:serialize(page)}); });
+export const publicQuestions = asyncHandler(async (req,res)=>{ await connectDB(); const q={status:'answered'}; if(req.query.slug) q.productSlug=req.query.slug; const questions=await Question.find(q).sort({createdAt:-1}).limit(50).lean(); res.json({questions:serialize(questions.map(x=>{delete x.userId;delete x.email;return x;}))}); });
+export const publicJournalPost = asyncHandler(async (req,res)=>{ await connectDB(); const post=await BlogPost.findOne({slug:req.params.slug,status:'published'}).lean(); if(!post) return res.status(404).json({error:'Post not found'}); res.json({post:serialize(post)}); });
+export const publicFrequentlyBought = asyncHandler(async (req,res)=>{ await connectDB(); const orders=await Order.find({'items.slug':req.params.slug}).select('items').limit(200).lean(); const counts={}; for(const o of orders) for(const i of o.items||[]) if(i.slug&&i.slug!==req.params.slug) counts[i.slug]=(counts[i.slug]||0)+1; const slugs=Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>x[0]); const products=slugs.length?await Product.find({slug:{$in:slugs},published:true}).lean():[]; res.json({products:serialize(products)}); });

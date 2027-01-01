@@ -35,5 +35,10 @@ r.get('/public/reviews/approved', c.publicApprovedReviews);
 r.get('/public/testimonials/featured', c.publicFeaturedTestimonials);
 r.get('/public/customizer-options', c.publicCustomizerOptions);
 r.get('/public/ratings', c.publicRatings);
+r.get('/public/banners', c.publicBanners);
+r.get('/public/pages/:slug', c.publicPage);
+r.get('/public/questions', c.publicQuestions);
+r.get('/public/journal/:slug', c.publicJournalPost);
+r.get('/public/products/:slug/frequently-bought', c.publicFrequentlyBought);
 
 export default r;
