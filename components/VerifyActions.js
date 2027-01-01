@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from '@/components/checkout/ui.js';
+import { apiUrl, guestHeaders } from '@/lib/api.js';
 
 export function VerifiedBadge({ verified, size }) {
   if (verified) {
@@ -42,8 +43,9 @@ export function ResendVerifyButton({ className = 'btn btn-ghost', label = 'Resen
     if (busy || cooldown > 0) return;
     setBusy(true);
     try {
-      const res = await fetch('/api/auth/resend-verify', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
+      const res = await fetch(apiUrl('/api/auth/resend-verify'), {
+        method: 'POST', credentials: 'include',
+        headers: { 'Content-Type': 'application/json', ...guestHeaders() },
         body: JSON.stringify(email ? { email } : {}),
       });
       const data = await res.json().catch(() => ({}));

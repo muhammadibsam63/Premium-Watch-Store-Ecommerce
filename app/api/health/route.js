@@ -1,10 +1,4 @@
-import mongoose from 'mongoose';
-import { connectDB } from '@/lib/db';
-import { Product } from '@/lib/models';
-export async function GET() {
-  try {
-    await connectDB();
-    const products = await Product.countDocuments({ status: 'published' });
-    return Response.json({ ok: true, brand: 'AUREVÉ', db: mongoose.connection.name, dbMode: process.env.MONGODB_URI ? 'atlas' : 'ephemeral-fallback', products, time: new Date().toISOString() });
-  } catch (e) { return Response.json({ ok: false, error: 'database unavailable' }, { status: 503 }); }
-}
+// MOVED: all backend logic now lives in backend/ (Express API: https://aureve-api.vercel.app).
+// This stub remains only because the GitHub connector cannot delete files in bulk.
+export async function GET(){return Response.json({error:'Moved to Express backend',api:'https://aureve-api.vercel.app'},{status:410});}
+export const POST=GET,PUT=GET,PATCH=GET,DELETE=GET;

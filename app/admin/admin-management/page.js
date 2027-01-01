@@ -1,25 +1,32 @@
+'use client';
 import Link from 'next/link';
-import { adminPage, ser } from '../_guard';
+import { useAdminPage, useAdminData, adminApi, AdminLoading, AdminError } from '../_guard';
 import { Badge, DeniedPanel, Empty, PageHead } from '@/components/admin/ui';
-import { connectDB } from '@/lib/db';
-import { User, ActivityLog } from '@/lib/models';
 import { ROLE_LABELS, STAFF_ROLES } from '@/lib/utils';
-export const dynamic = 'force-dynamic';
 const fmtDate = (d) => (d ? new Date(d).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
 
 /* Admin Management: who holds administrative access right now, and what
    admins have done recently. Creating/suspending people lives in Staff
    Management; permission sets live in Roles & Permissions. */
-export default async function Page() {
-  const { user, denied } = await adminPage('staff');
+export default function Page() {
+  const { user, denied, loading } = useAdminPage('staff');
+  const { data, loading: dataLoading, error } = useAdminData(async () => {
+    const [staffData, logsData] = await Promise.all([
+      adminApi('/api/admin/staff'),
+      // Activity needs the logs permission; without it the panel is empty.
+      adminApi('/api/admin/logs?limit=10').catch(() => ({ rows: [] })),
+    ]);
+    const staff = staffData?.rows || [];
+    return {
+      admins: staff.filter((m) => ['super_admin', 'admin', 'manager'].includes(m.role)),
+      staff,
+      activity: logsData?.rows || [],
+    };
+  }, [], !loading && !denied);
+  if (loading || dataLoading) return <AdminLoading />;
   if (denied) return <DeniedPanel perm="staff" role={user.role} />;
-  await connectDB();
-  const [admins, staff, activity] = await Promise.all([
-    User.find({ role: { $in: ['super_admin', 'admin', 'manager'] } })
-      .select('name email role status lastLoginAt createdAt').sort({ createdAt: 1 }).lean(),
-    User.find({ role: { $in: STAFF_ROLES } }).select('role status').lean(),
-    ActivityLog.find().sort({ createdAt: -1 }).limit(10).lean(),
-  ]);
+  if (error) return <AdminError error={error} />;
+  const { admins, staff, activity } = data;
   const activeByRole = Object.fromEntries(STAFF_ROLES.map((r) => [
     r, staff.filter((m) => m.role === r && m.status === 'active').length,
   ]));
@@ -48,7 +55,7 @@ export default async function Page() {
           {!admins.length ? <Empty text="No administrator accounts found." /> : (
             <div className="table-wrap"><table className="tbl">
               <thead><tr><th>Admin</th><th>Role</th><th>Status</th><th>Last login</th></tr></thead>
-              <tbody>{ser(admins).map((a) => (
+              <tbody>{admins.map((a) => (
                 <tr key={a._id}>
                   <td>{a.name}{String(a._id) === String(user._id) && <span className="badge badge-gold" style={{ marginLeft: 8 }}>you</span>}
                     <div className="muted" style={{ fontSize: 12 }}>{a.email}</div></td>
@@ -72,7 +79,7 @@ export default async function Page() {
           </div>
           {!activity.length ? <Empty text="No admin activity recorded yet." /> : (
             <div className="adm-activity">
-              {ser(activity).map((a) => (
+              {activity.map((a) => (
                 <p key={a._id} className="adm-activity-item" style={{ margin: 0 }}>
                   <Badge value={a.action} /> <strong>{a.entity}</strong>{a.details ? ` — ${a.details}` : ''}
                   <span className="muted" style={{ display: 'block', fontSize: 12 }}>

@@ -1,13 +1,12 @@
-import { connectDB } from '@/lib/db';
-import { Product, Collection, Category, BlogPost } from '@/lib/models';
+import { getProducts, getCollections, getCategories, getJournal } from '@/lib/data';
 
 export const dynamic = 'force-dynamic';
 
-/* Sitemap — static routes always present; dynamic routes (70+ products,
-   collections, categories, journal) are read from the DB with a hard
-   limit per collection and per-collection failure isolation, so a slow
-   or unavailable database degrades to the static sitemap instead of
-   failing the whole route. */
+/* Sitemap — static routes always present; dynamic routes (products,
+   collections, categories, journal) are read from the Express API via
+   lib/data with per-collection failure isolation, so a slow or
+   unavailable API degrades to the static sitemap instead of failing
+   the whole route. */
 export default async function sitemap() {
   const base = (process.env.NEXT_PUBLIC_APP_URL || 'https://aureve-watches.vercel.app').replace(/\/$/, '');
   const staticPaths = [
@@ -45,12 +44,11 @@ export default async function sitemap() {
   };
 
   try {
-    await connectDB();
     const [products, collections, categories, posts] = await Promise.allSettled([
-      Product.find({ status: 'published' }).select('slug updatedAt').limit(5000).lean(),
-      Collection.find({ active: true }).select('slug updatedAt').limit(1000).lean(),
-      Category.find({ active: true }).select('slug updatedAt').limit(1000).lean(),
-      BlogPost.find({ status: 'published' }).select('slug updatedAt').limit(2000).lean(),
+      getProducts({}, {}, 500),
+      getCollections(),
+      getCategories(),
+      getJournal(100),
     ]);
     const rows = (r) => (r.status === 'fulfilled' && Array.isArray(r.value) ? r.value : []);
     rows(products).forEach((p) => p.slug && push(`/product/${encodeURIComponent(p.slug)}`, p.updatedAt, 0.8, 'weekly'));
@@ -58,7 +56,7 @@ export default async function sitemap() {
     rows(categories).forEach((c) => c.slug && push(`/categories/${encodeURIComponent(c.slug)}`, c.updatedAt, 0.7, 'weekly'));
     rows(posts).forEach((p) => p.slug && push(`/journal/${encodeURIComponent(p.slug)}`, p.updatedAt, 0.6, 'monthly'));
   } catch {
-    /* DB unavailable — static sitemap above is still valid. */
+    /* API unavailable — static sitemap above is still valid. */
   }
   return entries;
 }

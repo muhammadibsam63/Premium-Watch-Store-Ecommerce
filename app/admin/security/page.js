@@ -1,33 +1,57 @@
-import mongoose from 'mongoose';
-import { adminPage } from '../_guard';
+'use client';
+import { useAdminPage, useAdminData, adminApi, AdminLoading, AdminError } from '../_guard';
 import { DeniedPanel, PageHead } from '@/components/admin/ui';
-import { connectDB } from '@/lib/db';
-import * as M from '@/lib/models';
+import ApiDownloadLink from '@/components/ApiDownloadLink';
 
-export const dynamic = 'force-dynamic';
 const fmtDate = (d) => (d ? new Date(d).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
 
-export default async function Page() {
-  const { user, denied } = await adminPage('security');
+/* Record counts: the Express /security endpoint returns session +
+   integration flags; counts are read from each list endpoint's total
+   (permission-gated ones the role cannot see are simply omitted). */
+const COUNT_SOURCES = [
+  ['User', '/api/admin/users?limit=1'],
+  ['Product', '/api/admin/products?limit=1'],
+  ['Order', '/api/admin/orders?limit=1'],
+  ['Category', '/api/admin/categories?limit=1'],
+  ['Collection', '/api/admin/collections?limit=1'],
+  ['Coupon', '/api/admin/coupons?limit=1'],
+  ['Review', '/api/admin/testimonials?limit=1'],
+  ['BlogPost', '/api/admin/journal?limit=1'],
+  ['Newsletter', '/api/admin/newsletter?limit=1'],
+  ['ContactMessage', '/api/admin/support?limit=1'],
+  ['ActivityLog', '/api/admin/logs?limit=1'],
+];
+
+export default function Page() {
+  const { user, denied, loading } = useAdminPage('security');
+  const { data, loading: dataLoading, error } = useAdminData(async () => {
+    const [security, ...countResults] = await Promise.all([
+      adminApi('/api/admin/security'),
+      ...COUNT_SOURCES.map(([, path]) => adminApi(path).catch(() => null)),
+    ]);
+    const counts = {};
+    COUNT_SOURCES.forEach(([name], i) => {
+      const total = countResults[i]?.total;
+      if (typeof total === 'number') counts[name] = total;
+    });
+    return { security, counts };
+  }, [], !loading && !denied);
+  if (loading || dataLoading) return <AdminLoading />;
   if (denied) return <DeniedPanel perm="security" role={user.role} />;
-  let mongo = false;
-  const counts = {};
-  try {
-    await connectDB();
-    mongo = mongoose.connection.readyState === 1;
-    for (const name of ['User', 'Product', 'Order', 'Category', 'Collection', 'Coupon', 'Review', 'BlogPost', 'Newsletter', 'ContactMessage', 'ActivityLog']) {
-      counts[name] = await M[name].countDocuments();
-    }
-  } catch { mongo = false; }
+  if (error) return <AdminError error={error} />;
+  const { counts } = data;
+  const session = data.security?.session || {};
+  const flags = data.security?.integrations || {};
+  const mongo = !!flags.mongo;
 
   const integrations = [
     ['MongoDB connection', mongo, mongo ? 'Connected' : 'Not connected'],
-    ['MONGODB_URI configured', !!process.env.MONGODB_URI, process.env.MONGODB_URI ? 'Set (value hidden)' : 'Not set — local fallback database in use outside production'],
-    ['Session secret', !!(process.env.SESSION_SECRET || process.env.AUTH_SECRET), 'Required in production'],
-    ['Email (Brevo / Resend)', !!(process.env.BREVO_API_KEY || process.env.RESEND_API_KEY), process.env.BREVO_API_KEY ? 'Brevo configured' : process.env.RESEND_API_KEY ? 'Resend configured' : 'Not configured — set BREVO_API_KEY; emails are logged as not_configured, never faked'],
-    ['Cloudinary media upload', !!(process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY && process.env.CLOUDINARY_API_SECRET), 'URL-based media works without it'],
-    ['Online payments', !!(process.env.PAYMENT_PROVIDER_KEY || process.env.STRIPE_SECRET_KEY || process.env.PAYFAST_MERCHANT_ID), 'Cash on delivery works without it'],
-    ['Google sign-in', !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET), 'Email/password sign-in works without it'],
+    ['MONGODB_URI configured', !!flags.mongoUriConfigured, flags.mongoUriConfigured ? 'Set (value hidden)' : 'Not set — local fallback database in use outside production'],
+    ['Session secret', !!flags.sessionSecret, 'Required in production'],
+    ['Email (Brevo / Resend)', !!flags.emailConfigured, flags.brevoEmail ? 'Brevo configured' : flags.resendEmail ? 'Resend configured' : 'Not configured — set BREVO_API_KEY; emails are logged as not_configured, never faked'],
+    ['Cloudinary media upload', !!flags.cloudinary, 'URL-based media works without it'],
+    ['Online payments', !!flags.onlinePayments, 'Cash on delivery works without it'],
+    ['Google sign-in', !!flags.googleAuth, 'Email/password sign-in works without it'],
   ];
 
   return (
@@ -39,7 +63,7 @@ export default async function Page() {
           <p style={{ lineHeight: 2, margin: 0 }}>
             Signed in as <strong>{user.name}</strong> ({user.email})<br />
             Role: <span className="badge badge-gold">{user.role.replace(/_/g, ' ')}</span><br />
-            Last login: {fmtDate(user.lastLoginAt)}<br />
+            Last login: {fmtDate(session.lastLoginAt)}<br />
             Account status: {user.status}
           </p>
           <p className="muted" style={{ fontSize: 13 }}>
@@ -58,7 +82,7 @@ export default async function Page() {
               Current records: {Object.entries(counts).map(([k, v]) => `${k} ${v}`).join(' · ')}
             </p>
           )}
-          <a className="btn btn-gold" href="/api/admin/security/export">Download backup JSON</a>
+          <ApiDownloadLink className="btn btn-gold" path="/api/admin/security/export" filename="aureve-backup.json">Download backup JSON</ApiDownloadLink>
         </section>
       </div>
       <section className="card">

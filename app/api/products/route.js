@@ -1,17 +1,4 @@
-import { connectDB } from '@/lib/db';
-import { Product } from '@/lib/models';
-import { apiError } from '@/lib/auth';
-export async function GET(req) {
-  try {
-    await connectDB();
-    const sp = new URL(req.url).searchParams;
-    const filter = { status: 'published' };
-    if (sp.get('category')) filter.categorySlugs = sp.get('category');
-    if (sp.get('collection')) filter.collectionSlug = sp.get('collection');
-    // Catalogue is expanding past 70 pieces; default stays light, callers
-    // that need the full range (recently viewed) may ask up to 500.
-    const limit = Math.min(500, Math.max(1, parseInt(sp.get('limit') || '60', 10) || 60));
-    const products = await Product.find(filter).sort({ featured: -1, createdAt: -1 }).limit(limit).lean();
-    return Response.json({ products: JSON.parse(JSON.stringify(products)) });
-  } catch (e) { return apiError(e); }
-}
+// MOVED: all backend logic now lives in backend/ (Express API: https://aureve-api.vercel.app).
+// This stub remains only because the GitHub connector cannot delete files in bulk.
+export async function GET(){return Response.json({error:'Moved to Express backend',api:'https://aureve-api.vercel.app'},{status:410});}
+export const POST=GET,PUT=GET,PATCH=GET,DELETE=GET;

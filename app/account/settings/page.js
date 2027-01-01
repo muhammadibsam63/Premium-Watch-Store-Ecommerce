@@ -1,21 +1,10 @@
-import { getSessionUser } from '@/lib/auth.js';
-import SettingsForm from '@/components/account/SettingsForm.js';
-import { prefsOf } from '@/components/account/accountLib.js';
+/* Server wrapper only (metadata). Data loads client-side via the Express
+   API — the session cookie belongs to the API domain, so the Next server
+   cannot read it. See components/account/clientAccount.js. */
+import SettingsClient from '@/components/account/pages/SettingsClient.js';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Settings' };
-
-export default async function SettingsPage() {
-  const user = await getSessionUser();
-  if (!user) return null;
-  return (
-    <div>
-      <div className="acct-head acct-reveal">
-        <p className="eyebrow">Account</p>
-        <h1><em>Settings</em></h1>
-        <p>Notification preferences, marketing consent and account preferences — saved to your account.</p>
-      </div>
-      <SettingsForm initial={prefsOf(user)} />
-    </div>
-  );
+export default function Page() {
+  return <SettingsClient />;
 }

@@ -1,34 +1,13 @@
-import { getSessionUser, publicUser } from '@/lib/auth.js';
-import ProfileForm from '@/components/account/ProfileForm.js';
-import { fmtDate } from '@/components/account/accountLib.js';
+/* Server wrapper only (metadata). Data loads client-side via the Express
+   API — the session cookie belongs to the API domain, so the Next server
+   cannot read it. See components/account/clientAccount.js. */
+import ProfileClient from '@/components/account/pages/ProfileClient.js';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'My Profile' };
-
-export default async function ProfilePage() {
-  const user = await getSessionUser();
-  if (!user) return null;
+export default function Page() {
   const uploadConfigured = Boolean(
     process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY && process.env.CLOUDINARY_API_SECRET,
   );
-  return (
-    <div>
-      <div className="acct-head acct-reveal">
-        <p className="eyebrow">Account</p>
-        <h1>My <em>Profile</em></h1>
-        <p>Keep your name, picture and phone current for smooth delivery and warranty care.</p>
-      </div>
-      <ProfileForm
-        user={{
-          ...publicUser(user), avatarUrl: user?.avatarUrl || '',
-          firstName: user?.firstName || '', lastName: user?.lastName || '',
-          displayName: user?.displayName || '', gender: user?.gender || '',
-          dateOfBirth: user?.dateOfBirth ? new Date(user.dateOfBirth).toISOString().slice(0, 10) : '',
-          pendingEmail: user?.pendingEmail || '',
-        }}
-        uploadConfigured={uploadConfigured}
-        memberSince={fmtDate(user.createdAt)}
-      />
-    </div>
-  );
+  return <ProfileClient uploadConfigured={uploadConfigured} />;
 }

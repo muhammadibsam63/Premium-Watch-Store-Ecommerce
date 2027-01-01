@@ -1,11 +1,4 @@
-import { requireUser, apiError } from '@/lib/auth';
-import { paymentHistory } from '@/components/account/accountLib.js';
-
-// Payment history derived from the user's own orders + real gateway
-// transactions. COD stays "Pay on delivery" until cash is collected.
-export async function GET() {
-  try {
-    const user = await requireUser();
-    return Response.json(await paymentHistory(user._id));
-  } catch (e) { return apiError(e); }
-}
+// MOVED: all backend logic now lives in backend/ (Express API: https://aureve-api.vercel.app).
+// This stub remains only because the GitHub connector cannot delete files in bulk.
+export async function GET(){return Response.json({error:'Moved to Express backend',api:'https://aureve-api.vercel.app'},{status:410});}
+export const POST=GET,PUT=GET,PATCH=GET,DELETE=GET;

@@ -1,35 +1,23 @@
-import { adminPage } from '../_guard';
+'use client';
+import { Suspense } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { useAdminPage, useAdminData, adminApi, AdminLoading, AdminError } from '../_guard';
 import { DeniedPanel, Empty, PageHead, RangeTabs, PrintButton } from '@/components/admin/ui';
-import { connectDB } from '@/lib/db';
-import { Order } from '@/lib/models';
 import { fmtPKR } from '@/lib/utils';
+import ApiDownloadLink from '@/components/ApiDownloadLink';
 
-export const dynamic = 'force-dynamic';
-
-export default async function Page({ searchParams }) {
-  const { user, denied } = await adminPage('reports');
+function ReportsPage() {
+  const { user, denied, loading } = useAdminPage('reports');
+  const sp = useSearchParams();
+  const range = ['7', '30', '90', 'all'].includes(sp?.get('range')) ? sp.get('range') : '30';
+  const { data, loading: dataLoading, error } = useAdminData(
+    () => adminApi(`/api/admin/reports?range=${range}`), [range], !loading && !denied);
+  if (loading || dataLoading) return <AdminLoading />;
   if (denied) return <DeniedPanel perm="reports" role={user.role} />;
-  const sp = await searchParams;
-  const range = ['7', '30', '90', 'all'].includes(sp?.range) ? sp.range : '30';
-  await connectDB();
-  const filter = range === 'all' ? {} : { createdAt: { $gte: new Date(Date.now() - Number(range) * 86400000) } };
-  const orders = await Order.find(filter).select('total status paymentMethod discount shippingFee createdAt').lean();
-  const byDay = new Map();
-  for (const o of orders) {
-    const day = new Date(o.createdAt).toISOString().slice(0, 10);
-    const r = byDay.get(day) || { day, orders: 0, revenue: 0, discounts: 0, shipping: 0, cancelled: 0, cod: 0, online: 0 };
-    r.orders++;
-    if (['cancelled', 'refunded'].includes(o.status)) r.cancelled++;
-    else { r.revenue += o.total || 0; r.discounts += o.discount || 0; r.shipping += o.shippingFee || 0; }
-    if (o.paymentMethod === 'cod') r.cod++; else r.online++;
-    byDay.set(day, r);
-  }
-  const rows = [...byDay.values()].sort((a, b) => b.day.localeCompare(a.day));
-  const totals = rows.reduce((t, r) => ({
-    orders: t.orders + r.orders, revenue: t.revenue + r.revenue, discounts: t.discounts + r.discounts,
-    shipping: t.shipping + r.shipping, cancelled: t.cancelled + r.cancelled,
-  }), { orders: 0, revenue: 0, discounts: 0, shipping: 0, cancelled: 0 });
+  if (error) return <AdminError error={error} />;
+  const rows = data?.rows || [];
+  const totals = data?.totals || { orders: 0, revenue: 0, discounts: 0, shipping: 0, cancelled: 0 };
 
   return (
     <div>
@@ -53,8 +41,9 @@ export default async function Page({ searchParams }) {
         </p>
         <div className="flex gap" style={{ flexWrap: 'wrap' }}>
           {[['sales', 'Sales by day CSV'], ['orders', 'Orders CSV'], ['customers', 'Customers CSV'], ['inventory', 'Inventory CSV']].map(([type, label]) => (
-            <a key={type} className="btn btn-gold btn-sm"
-              href={`/api/admin/reports?range=${range}&format=csv&type=${type}`}>{label}</a>
+            <ApiDownloadLink key={type} className="btn btn-gold btn-sm"
+              path={`/api/admin/reports?range=${range}&format=csv&type=${type}`}
+              filename={`aureve-${type}-report.csv`}>{label}</ApiDownloadLink>
           ))}
           <PrintButton label="Order report — Print / Save PDF" className="btn btn-ghost btn-sm" />
         </div>
@@ -82,5 +71,13 @@ export default async function Page({ searchParams }) {
         )}
       </section>
     </div>
+  );
+}
+
+export default function Page() {
+  return (
+    <Suspense fallback={<AdminLoading />}>
+      <ReportsPage />
+    </Suspense>
   );
 }

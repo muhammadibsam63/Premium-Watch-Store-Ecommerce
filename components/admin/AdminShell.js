@@ -11,7 +11,7 @@ import {
   Search, Menu, X, LogOut, Activity, PlusCircle, RotateCcw, Images, Quote,
   PanelLeftClose, PanelLeftOpen,
 } from 'lucide-react';
-import { Toasts, toast } from './ui';
+import { Toasts, toast, api } from './ui';
 import CommandPalette from './CommandPalette';
 import { ROLE_LABELS } from '@/lib/utils';
 
@@ -185,8 +185,7 @@ export default function AdminShell({ user, perms, bellCount, children }) {
   async function logout() {
     setLoggingOut(true);
     try {
-      const res = await fetch('/api/auth/logout', { method: 'POST' });
-      if (!res.ok) throw new Error('Logout failed');
+      await api('/api/auth/logout', { method: 'POST', body: {} });
       toast('Signed out');
       router.push('/admin/login'); router.refresh();
     } catch (e) { toast(e.message, 'error'); setLoggingOut(false); }

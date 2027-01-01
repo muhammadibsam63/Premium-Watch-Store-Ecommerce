@@ -1,10 +1,4 @@
-import { Page } from '@/lib/models';
-import { listCreate, bad, str, num, bool, dateOrUndef, strArr } from '../_helpers';
-import { slugify } from '@/lib/utils';
-const cfg = {
-  Model: Page, perm: 'content', entity: 'Page',
-  clean: (b) => ({ slug: slugify(b.slug || b.title || '') || undefined, title: str(b.title), body: str(b.body, 60000), status: str(b.status), seoTitle: str(b.seoTitle), seoDescription: str(b.seoDescription) }),
-  validate: (d) => { if (!d.slug) throw bad('Slug is required'); if (d.status && !['published','draft'].includes(d.status)) throw bad('Invalid status'); },
-  sort: { slug: 1 }, searchFields: ['title','slug'], filter: (p) => (p.get('status') ? { status: p.get('status') } : {}),
-};
-export const { GET, POST } = listCreate(cfg);
+// MOVED: all backend logic now lives in backend/ (Express API: https://aureve-api.vercel.app).
+// This stub remains only because the GitHub connector cannot delete files in bulk.
+export async function GET(){return Response.json({error:'Moved to Express backend',api:'https://aureve-api.vercel.app'},{status:410});}
+export const POST=GET,PUT=GET,PATCH=GET,DELETE=GET;

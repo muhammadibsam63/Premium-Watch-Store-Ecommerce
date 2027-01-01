@@ -8,9 +8,7 @@ import {
   SignatureEmerald, AutomaticShowcase, ChronographShowcase,
   SignatureCollections, FeaturedCollections, ComposingPromo, CompareShowcase, HouseChapter, FinalCta,
 } from '@/components/HomeSections';
-import { getProducts, getCollections, getHeroSlides, getFeaturedTestimonials, getSettings, getJournal, ratingMap, serialize } from '@/lib/data';
-import { connectDB } from '@/lib/db';
-import { Banner } from '@/lib/models';
+import { getProducts, getCollections, getHeroSlides, getFeaturedTestimonials, getSettings, getJournal, getPromoBanners, ratingMap } from '@/lib/data';
 import { HOMEPAGE_SECTIONS } from '@/lib/utils';
 import { Star, ArrowRight, ArrowUpRight } from 'lucide-react';
 
@@ -33,7 +31,6 @@ export default async function HomePage() {
      empty lists fall back to the Featured flags / collection sort order. */
   const featuredSlugs = Array.isArray(hp.featuredProductSlugs) ? hp.featuredProductSlugs : [];
   const collectionSlugs = Array.isArray(hp.featuredCollectionSlugs) ? hp.featuredCollectionSlugs : [];
-  await connectDB();
   const [slides, collections, featuredRaw, bestsellers, newArrivals, limited, reviews, journal, promoBanners, signature, automatics, chronographs] = await Promise.all([
     getHeroSlides(), getCollections(),
     featuredSlugs.length
@@ -43,7 +40,7 @@ export default async function HomePage() {
     getProducts({ newArrival: true }, { createdAt: -1 }, 7),
     getProducts({ limited: true }, { createdAt: -1 }, 4),
     getFeaturedTestimonials(3), getJournal(3),
-    Banner.find({ placement: 'promo', active: true }).sort({ sortOrder: 1 }).limit(3).lean().then(serialize),
+    getPromoBanners(3),
     getProducts({ collectionSlug: 'emerald-royal' }, { featured: -1, createdAt: -1 }, 4),
     getProducts({ categorySlugs: 'automatic-watches' }, { featured: -1, soldCount: -1 }, 6),
     getProducts({ categorySlugs: 'chronograph' }, { featured: -1, createdAt: -1 }, 4),

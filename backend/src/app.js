@@ -26,7 +26,14 @@ app.use(cors({
   },
   credentials: true,
 }));
-app.use(express.json({ limit: '1mb' }));
+app.use(express.json({ limit: '1mb', verify: (req, _res, buf) => { req.rawBody = buf; } }));
+// CSRF: cookie-authenticated mutations must come from an allowed origin.
+app.use('/api', (req, res, next) => {
+  if (['GET','HEAD','OPTIONS'].includes(req.method)) return next();
+  const origin = req.headers.origin;
+  if (origin && !env.corsOrigins.includes(origin)) return res.status(403).json({ error: 'Origin not allowed' });
+  next();
+});
 app.use(cookieParser());
 app.use(apiLimiter);
 

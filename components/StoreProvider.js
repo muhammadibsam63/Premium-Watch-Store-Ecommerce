@@ -1,18 +1,15 @@
 'use client';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { apiUrl, guestId } from '@/lib/api.js';
 
 const Ctx = createContext(null);
 export const useStore = () => useContext(Ctx);
 
-export function guestId() {
-  if (typeof window === 'undefined') return '';
-  let id = localStorage.getItem('aureve_guest');
-  if (!id) { id = (crypto.randomUUID ? crypto.randomUUID() : 'g' + Date.now() + Math.random()); localStorage.setItem('aureve_guest', id); }
-  return id;
-}
+export { guestId };
 export async function api(path, opts = {}) {
-  const res = await fetch(path, {
+  const res = await fetch(apiUrl(path), {
     ...opts,
+    credentials: 'include',
     headers: { 'Content-Type': 'application/json', 'x-guest-id': guestId(), ...(opts.headers || {}) },
   });
   const data = await res.json().catch(() => ({}));

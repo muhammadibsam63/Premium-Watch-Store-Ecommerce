@@ -2,8 +2,6 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import ShopClient from '@/components/ShopClient';
 import { getProducts, getCategories, getCollections, ratingMap } from '@/lib/data';
-import { connectDB } from '@/lib/db';
-import { Collection } from '@/lib/models';
 import { fmtPKR, productPrice } from '@/lib/utils';
 import { Reveal } from '@/components/Motion';
 import { ArrowRight } from 'lucide-react';
@@ -12,14 +10,12 @@ import { curatedCollectionImage } from '@/lib/collectionImages';
 export const dynamic = 'force-dynamic';
 export async function generateMetadata({ params }) {
   const { slug } = await params;
-  await connectDB();
-  const c = await Collection.findOne({ slug }).lean();
+  const c = (await getCollections()).find((x) => x.slug === slug);
   return c ? { title: `${c.name} Collection`, description: c.description } : {};
 }
 export default async function CollectionPage({ params }) {
   const { slug } = await params;
-  await connectDB();
-  const collection = await Collection.findOne({ slug, active: true }).lean();
+  const collection = (await getCollections()).find((x) => x.slug === slug);
   if (!collection) notFound();
   const [products, categories, collections] = await Promise.all([
     getProducts({ collectionSlug: slug }, { featured: -1 }, 500), getCategories(), getCollections(),

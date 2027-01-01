@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Field, post, toast, emailOk, phoneOk } from '@/components/checkout/ui.js';
+import { Field, api, post, toast, emailOk, phoneOk } from '@/components/checkout/ui.js';
 import { ResendVerifyButton, GoldCheck } from '@/components/VerifyActions.js';
 
 const STAFF = ['super_admin', 'admin', 'manager', 'product_manager', 'order_manager', 'support'];
@@ -332,7 +332,7 @@ export function VerifyForm() {
   const canEnterCode = !!me || emailOk(email);
 
   useEffect(() => {
-    fetch('/api/auth/me').then((r) => r.json()).then((d) => setMe(d.user || null)).catch(() => setMe(null));
+    api('/api/auth/me').then((d) => setMe(d.user || null)).catch(() => setMe(null));
   }, []);
   useEffect(() => {
     if (state !== 'code') return;

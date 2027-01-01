@@ -1,10 +1,11 @@
-import { adminPage } from '../_guard';
+'use client';
+import { useAdminPage, AdminLoading } from '../_guard';
 import { DeniedPanel } from '@/components/admin/ui';
 import CrudManager from '@/components/admin/CrudManager';
-export const dynamic = 'force-dynamic';
 
-export default async function Page() {
-  const { user, denied } = await adminPage('content');
+export default function Page() {
+  const { user, denied, loading } = useAdminPage('content');
+  if (loading) return <AdminLoading />;
   if (denied) return <DeniedPanel perm="content" role={user.role} />;
   return (
     <CrudManager title="Banners" eyebrow="Content"

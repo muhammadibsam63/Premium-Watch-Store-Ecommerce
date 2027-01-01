@@ -4,26 +4,42 @@ Complete luxury watch e-commerce ecosystem: Emerald Royal storefront, Build Your
 cart/checkout with Cash on Delivery, customer accounts, full admin business control center,
 MongoDB persistence, GSAP motion, PWA.
 
-## Stack
-Next.js (App Router, JavaScript), React, Mongoose/MongoDB Atlas, GSAP + ScrollTrigger,
-custom CSS design-token architecture, Lucide + Font Awesome.
+## Architecture
+Two deployables, one MongoDB Atlas database (`aureve`):
+
+- **Frontend — this folder (Next.js App Router, JavaScript, React):**
+  storefront + customer account + admin UI, GSAP + ScrollTrigger motion,
+  custom CSS design-token architecture, Lucide + Font Awesome. It holds
+  no database credentials: browser calls go to
+  `NEXT_PUBLIC_API_URL + /api/...` with `credentials: 'include'` and an
+  `x-guest-id` header (stable localStorage guest id, `lib/api.js`);
+  server components read the public catalogue through `lib/data.js`
+  (`GET /api/public/*`) and the signed-in user through
+  `lib/serverApi.js` (session cookie forwarded to `/api/auth/me`).
+  CSV/JSON exports download through the same credentialed API client.
+- **Backend — [`backend/`](backend/README.md) (Node.js + Express +
+  Mongoose):** the REST API (`/api/*`, incl. `/api/public/*` for SSR),
+  auth/session cookie, RBAC, email, payments and all MongoDB access.
+  Deployed as its own Vercel project (root directory `backend/`).
 
 ## Run
 ```bash
-npm install
-cp .env.example .env.local   # set MONGODB_URI, SESSION_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD
-npm run dev
-```
-Without `MONGODB_URI` in local development, a persistent local MongoDB is used in `.aureve-db`
-and the catalogue seeds automatically. In production `MONGODB_URI` and `SESSION_SECRET` are required.
+# 1) API (terminal 1)
+cd backend && npm install && cp .env.example .env   # MONGODB_URI, SESSION_SECRET, …
+npm run dev                                          # http://localhost:4000
 
-## Backend (Express)
-A standalone **Node.js + Express + Mongoose** API server lives in
-[`backend/`](backend/README.md) — same Atlas database/collections and the
-same session cookie/JWT as this Next.js app, so both backends share one
-source of truth. Run it with `cd backend && npm install && npm run dev`
-(see `backend/README.md` for the full API table). The storefront itself
-keeps using its built-in Next.js API routes.
+# 2) Frontend (terminal 2)
+npm install
+cp .env.example .env.local   # NEXT_PUBLIC_API_URL=http://localhost:4000 for local dev
+npm run dev                                          # http://localhost:3000
+```
+Production frontend env: `NEXT_PUBLIC_API_URL=https://aureve-api.vercel.app`
+(default when unset; server components may override with `API_URL`).
+The API must allow the storefront origin in CORS with credentials and
+issue its session cookie for cross-domain use (handled backend-side).
+Without `MONGODB_URI`, the backend boots a seeded ephemeral MongoDB for
+local development; in production `MONGODB_URI` and `SESSION_SECRET` are
+required on the backend project.
 
 ## Integrations (honest states)
 - **Payments:** Cash on Delivery works end-to-end. Online payment activates only when

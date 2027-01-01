@@ -9,6 +9,7 @@ import {
 import { api, act, toast, Pagination, Modal, fmtDay } from '@/components/admin/ui';
 import { Drawer, DrawerSection, OverflowMenu } from '@/components/admin/Drawer';
 import { fmtPKR } from '@/lib/utils';
+import { apiUrl, guestHeaders } from '@/lib/api.js';
 
 /* AUREVÉ CATALOGUE CONTROL (stream B).
    Same API / RBAC / audit / toasts as before — presentation re-architected:
@@ -219,7 +220,9 @@ export default function CatalogueClient({ initialQ = '', initialStock = '', init
   async function exportCsv() {
     setBusy(true);
     try {
-      const res = await fetch(`/api/admin/products/export?${queryString(filters, 1, limit)}`);
+      const res = await fetch(apiUrl(`/api/admin/products/export?${queryString(filters, 1, limit)}`), {
+        credentials: 'include', headers: { ...guestHeaders() },
+      });
       if (!res.ok) {
         const j = await res.json().catch(() => null);
         throw new Error(j?.error || `Export failed (${res.status})`);

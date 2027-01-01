@@ -1,28 +1,35 @@
+'use client';
+import { Suspense } from 'react';
 import Link from 'next/link';
-import { adminPage, ser } from '../_guard';
+import { useSearchParams } from 'next/navigation';
+import { useAdminPage, useAdminData, adminApi, fetchAllRows, AdminLoading, AdminError } from '../_guard';
 import { DeniedPanel, Empty, PageHead, Badge, CsvButton } from '@/components/admin/ui';
-import { connectDB } from '@/lib/db';
-import { PaymentTx, Order } from '@/lib/models';
 import { fmtPKR } from '@/lib/utils';
 
-export const dynamic = 'force-dynamic';
 const fmtDate = (d) => (d ? new Date(d).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
 
-export default async function Page({ searchParams }) {
-  const { user, denied } = await adminPage('orders');
+function PaymentsPage() {
+  const { user, denied, loading } = useAdminPage('orders');
+  const sp = useSearchParams();
+  const status = sp?.get('status') || '';
+  const { data, loading: dataLoading, error } = useAdminData(async () => {
+    const [payments, allOrders] = await Promise.all([
+      adminApi(`/api/admin/payments?limit=100${status ? `&status=${encodeURIComponent(status)}` : ''}`),
+      fetchAllRows('/api/admin/orders'),
+    ]);
+    return {
+      txs: payments?.rows || [],
+      cod: payments?.cod || [],
+      codOrders: allOrders
+        .filter((o) => o.paymentMethod === 'cod' && o.paymentStatus === 'cod_pending' && o.status !== 'cancelled')
+        .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt))
+        .slice(0, 20),
+    };
+  }, [status], !loading && !denied);
+  if (loading || dataLoading) return <AdminLoading />;
   if (denied) return <DeniedPanel perm="orders" role={user.role} />;
-  const sp = await searchParams;
-  const status = sp?.status || '';
-  await connectDB();
-  const [txs, cod, codOrders] = await Promise.all([
-    PaymentTx.find(status ? { status } : {}).sort({ createdAt: -1 }).limit(100).lean(),
-    Order.aggregate([
-      { $match: { paymentMethod: 'cod' } },
-      { $group: { _id: '$paymentStatus', count: { $sum: 1 }, amount: { $sum: '$total' } } },
-    ]),
-    Order.find({ paymentMethod: 'cod', paymentStatus: 'cod_pending', status: { $nin: ['cancelled'] } })
-      .sort({ createdAt: 1 }).limit(20).select('orderNumber customer total status createdAt').lean(),
-  ]);
+  if (error) return <AdminError error={error} />;
+  const { txs, cod, codOrders } = data;
   const codPending = cod.find((c) => c._id === 'cod_pending') || { count: 0, amount: 0 };
   const codCollected = cod.find((c) => c._id === 'cod_collected') || { count: 0, amount: 0 };
 
@@ -53,7 +60,7 @@ export default async function Page({ searchParams }) {
         {!txs.length ? <Empty text="No online payment transactions recorded. COD orders are summarised above." /> : (
           <div className="table-wrap"><table className="tbl">
             <thead><tr><th>Order</th><th>Provider</th><th>Reference</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead>
-            <tbody>{ser(txs).map((t) => (
+            <tbody>{txs.map((t) => (
               <tr key={t._id}>
                 <td>{t.orderId ? <Link href={`/admin/orders/${t.orderId}`} className="gold">{t.orderNumber || 'Order'}</Link> : (t.orderNumber || '—')}</td>
                 <td>{t.provider || '—'}</td><td>{t.providerRef || '—'}</td>
@@ -70,7 +77,7 @@ export default async function Page({ searchParams }) {
         {!codOrders.length ? <Empty text="Nothing awaiting COD collection." /> : (
           <div className="table-wrap"><table className="tbl">
             <thead><tr><th>Order</th><th>Customer</th><th>Amount due</th><th>Order status</th><th>Placed</th></tr></thead>
-            <tbody>{ser(codOrders).map((o) => (
+            <tbody>{codOrders.map((o) => (
               <tr key={o._id}>
                 <td><Link href={`/admin/orders/${o._id}`} className="gold">{o.orderNumber}</Link></td>
                 <td>{o.customer?.name || '—'}</td><td>{fmtPKR(o.total)}</td>
@@ -81,5 +88,13 @@ export default async function Page({ searchParams }) {
         )}
       </section>
     </div>
+  );
+}
+
+export default function Page() {
+  return (
+    <Suspense fallback={<AdminLoading />}>
+      <PaymentsPage />
+    </Suspense>
   );
 }

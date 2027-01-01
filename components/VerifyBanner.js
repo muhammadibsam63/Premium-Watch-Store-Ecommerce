@@ -1,13 +1,14 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { ResendVerifyButton } from './VerifyActions.js';
+import { api } from './StoreProvider.js';
 
 // Persistent banner for signed-in customers whose email is not verified yet.
 export default function VerifyBanner() {
   const [user, setUser] = useState(null);
   useEffect(() => {
     let live = true;
-    fetch('/api/auth/me').then((r) => r.json()).then((d) => { if (live) setUser(d.user || null); }).catch(() => {});
+    api('/api/auth/me').then((d) => { if (live) setUser(d.user || null); }).catch(() => {});
     return () => { live = false; };
   }, []);
   if (!user || user.role !== 'customer' || user.emailVerified) return null;

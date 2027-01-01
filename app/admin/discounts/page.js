@@ -1,12 +1,14 @@
-import { adminPage, ser } from '../_guard';
+'use client';
+import { useAdminPage, useAdminData, fetchAllRows, AdminLoading, AdminError } from '../_guard';
 import { DeniedPanel } from '@/components/admin/ui';
 import DiscountsClient from '@/components/admin/DiscountsClient';
-import { getCollections } from '@/lib/data';
-export const dynamic = 'force-dynamic';
 
-export default async function Page() {
-  const { user, denied } = await adminPage('discounts');
+export default function Page() {
+  const { user, denied, loading } = useAdminPage('discounts');
+  const { data: collections, loading: dataLoading, error } = useAdminData(
+    () => fetchAllRows('/api/admin/collections'), [], !loading && !denied);
+  if (loading || dataLoading) return <AdminLoading />;
   if (denied) return <DeniedPanel perm="discounts" role={user.role} />;
-  const collections = await getCollections().catch(() => []);
-  return <DiscountsClient collections={ser(collections)} />;
+  if (error) return <AdminError error={error} />;
+  return <DiscountsClient collections={collections || []} />;
 }

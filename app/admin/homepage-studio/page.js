@@ -1,28 +1,35 @@
-import { adminPage, ser } from '../_guard';
+'use client';
+import { useAdminPage, useAdminData, adminApi, fetchAllRows, AdminLoading, AdminError } from '../_guard';
 import { DeniedPanel } from '@/components/admin/ui';
 import HomepageStudioClient from '@/components/admin/HomepageStudioClient';
-import { connectDB } from '@/lib/db';
-import { Product, Collection, Banner } from '@/lib/models';
-import { getSettings } from '@/lib/data';
-export const dynamic = 'force-dynamic';
 
-export default async function Page() {
-  const { user, denied } = await adminPage('content');
+export default function Page() {
+  const { user, denied, loading } = useAdminPage('content');
+  const { data, loading: dataLoading, error } = useAdminData(async () => {
+    const [homepage, announcement, products, collections, heroSlides] = await Promise.all([
+      adminApi('/api/admin/settings?key=homepage').then((d) => d?.value || {}).catch(() => ({})),
+      adminApi('/api/admin/settings?key=announcement').then((d) => d?.value || {}).catch(() => ({})),
+      fetchAllRows('/api/admin/products?status=published'),
+      fetchAllRows('/api/admin/collections'),
+      fetchAllRows('/api/admin/banners?placement=hero'),
+    ]);
+    return {
+      homepage, announcement,
+      products: [...products].sort((a, b) => String(a.name).localeCompare(String(b.name))),
+      collections: collections.filter((c) => c.active),
+      heroSlides: [...heroSlides].sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0)),
+    };
+  }, [], !loading && !denied);
+  if (loading || dataLoading) return <AdminLoading />;
   if (denied) return <DeniedPanel perm="content" role={user.role} />;
-  await connectDB();
-  const [settings, products, collections, heroSlides] = await Promise.all([
-    getSettings().catch(() => ({})),
-    Product.find({ status: 'published' }).sort({ name: 1 }).select('name slug images featured').lean(),
-    Collection.find({ active: true }).sort({ sortOrder: 1 }).select('name slug image featured').lean(),
-    Banner.find({ placement: 'hero' }).sort({ sortOrder: 1 }).lean(),
-  ]);
+  if (error) return <AdminError error={error} />;
   return (
     <HomepageStudioClient
-      homepage={settings.homepage || {}}
-      announcement={settings.announcement || {}}
-      products={ser(products)}
-      collections={ser(collections)}
-      heroSlides={ser(heroSlides)}
+      homepage={data.homepage}
+      announcement={data.announcement}
+      products={data.products}
+      collections={data.collections}
+      heroSlides={data.heroSlides}
     />
   );
 }

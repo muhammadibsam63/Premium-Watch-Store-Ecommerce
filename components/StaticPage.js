@@ -1,12 +1,10 @@
 import Link from 'next/link';
-import { connectDB } from '@/lib/db';
-import { Page } from '@/lib/models';
+import { getStaticPage } from '@/lib/data';
 import { Reveal } from '@/components/Motion';
 
 export async function staticMetadata(slug, fallbackTitle) {
   try {
-    await connectDB();
-    const p = await Page.findOne({ slug }).lean();
+    const p = await getStaticPage(slug);
     if (p) return { title: p.seoTitle || p.title, description: p.seoDescription };
   } catch {}
   return { title: fallbackTitle };
@@ -27,7 +25,7 @@ const SIDE_NAV = [
 
 export default async function StaticPage({ slug, eyebrow, title, intro, children }) {
   let cms = null;
-  try { await connectDB(); cms = await Page.findOne({ slug, status: 'published' }).lean(); } catch {}
+  try { const p = await getStaticPage(slug); cms = p && (!p.status || p.status === 'published') ? p : null; } catch {}
   return (
     <>
       <section className="lx-hero">

@@ -2,17 +2,15 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import ShopClient from '@/components/ShopClient';
 import { getProducts, getCategories, getCollections, ratingMap } from '@/lib/data';
-import { connectDB } from '@/lib/db';
-import { Category } from '@/lib/models';
 export const dynamic = 'force-dynamic';
 export async function generateMetadata({ params }) {
-  const { slug } = await params; await connectDB();
-  const c = await Category.findOne({ slug }).lean();
+  const { slug } = await params;
+  const c = (await getCategories()).find((x) => x.slug === slug);
   return c ? { title: c.name, description: c.description } : {};
 }
 export default async function CategoryPage({ params }) {
-  const { slug } = await params; await connectDB();
-  const category = await Category.findOne({ slug, active: true }).lean();
+  const { slug } = await params;
+  const category = (await getCategories()).find((x) => x.slug === slug);
   if (!category) notFound();
   const [products, categories, collections] = await Promise.all([
     getProducts({ categorySlugs: slug }, { featured: -1 }, 500), getCategories(), getCollections(),

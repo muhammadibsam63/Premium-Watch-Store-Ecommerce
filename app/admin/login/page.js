@@ -1,17 +1,13 @@
-import { redirect } from 'next/navigation';
 import { Gem, ShieldCheck, ScrollText } from 'lucide-react';
-import { getSessionUser } from '@/lib/auth';
-import { isStaff } from '@/lib/utils';
+import { AdminLoginRedirect } from '../_guard';
 import LoginForm from '@/components/admin/LoginForm';
 
-export const dynamic = 'force-dynamic';
 export const metadata = { title: 'House Console Sign In — AUREVÉ', robots: { index: false, follow: false } };
 
-export default async function AdminLoginPage() {
-  const user = await getSessionUser();
-  if (user && isStaff(user.role)) redirect('/admin');
+export default function AdminLoginPage() {
   return (
     <div className="admin-login">
+      <AdminLoginRedirect />
       <section className="adm-login-brand">
         <p className="eyebrow">Private Atelier · House Console</p>
         <h1 className="adm-word">AUREVÉ</h1>

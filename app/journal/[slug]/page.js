@@ -1,14 +1,12 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { connectDB } from '@/lib/db';
-import { BlogPost } from '@/lib/models';
-import { getJournal } from '@/lib/data';
+import { getJournal, getJournalPost } from '@/lib/data';
 import { Reveal } from '@/components/Motion';
 import { ArrowRight } from 'lucide-react';
 export const dynamic = 'force-dynamic';
 export async function generateMetadata({ params }) {
-  const { slug } = await params; await connectDB();
-  const p = await BlogPost.findOne({ slug }).lean();
+  const { slug } = await params;
+  const p = await getJournalPost(slug);
   return p ? { title: p.seoTitle || p.title, description: p.seoDescription || p.excerpt, openGraph: { images: [p.image].filter(Boolean) } } : {};
 }
 const fmtDate = (d) => d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
@@ -17,8 +15,8 @@ const readMins = (post) => Math.max(1, Math.round(
   `${post?.excerpt || ''} ${post?.body || ''}`.trim().split(/\s+/).filter(Boolean).length / 200,
 ));
 export default async function JournalPost({ params }) {
-  const { slug } = await params; await connectDB();
-  const post = await BlogPost.findOne({ slug, status: 'published' }).lean();
+  const { slug } = await params;
+  const post = await getJournalPost(slug);
   if (!post) notFound();
   const more = (await getJournal(4)).filter((p) => p.slug !== slug).slice(0, 3);
   return (

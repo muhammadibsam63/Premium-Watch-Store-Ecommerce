@@ -1,28 +1,31 @@
-import { adminPage, ser } from '../_guard';
+'use client';
+import { useAdminPage, useAdminData, adminApi, fetchAllRows, AdminLoading, AdminError } from '../_guard';
 import { DeniedPanel } from '@/components/admin/ui';
 import ShippingClient from '@/components/admin/ShippingClient';
-import { connectDB } from '@/lib/db';
-import { Order } from '@/lib/models';
-import { getSettings } from '@/lib/data';
-export const dynamic = 'force-dynamic';
 
-export default async function Page() {
-  const { user, denied } = await adminPage('shipping');
+export default function Page() {
+  const { user, denied, loading } = useAdminPage('shipping');
+  const { data, loading: dataLoading, error } = useAdminData(async () => {
+    const [shipping, allOrders] = await Promise.all([
+      adminApi('/api/admin/settings?key=shipping').then((d) => d?.value || {}).catch(() => ({})),
+      fetchAllRows('/api/admin/orders'),
+    ]);
+    const orders = allOrders.filter((o) => !['cancelled', 'refunded'].includes(o.status));
+    const recent = allOrders
+      .filter((o) => ['shipped', 'delivered', 'return_requested', 'returned'].includes(o.status))
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+      .slice(0, 8);
+    const stats = {
+      shippingCollected: orders.reduce((s, o) => s + (o.shippingFee || 0), 0),
+      shippedOrDelivered: orders.filter((o) => ['shipped', 'delivered'].includes(o.status)).length,
+      awaitingShipment: orders.filter((o) => ['pending', 'confirmed', 'processing', 'packed'].includes(o.status)).length,
+      freeShippingOrders: orders.filter((o) => !o.shippingFee).length,
+      recent,
+    };
+    return { shipping, stats };
+  }, [], !loading && !denied);
+  if (loading || dataLoading) return <AdminLoading />;
   if (denied) return <DeniedPanel perm="shipping" role={user.role} />;
-  await connectDB();
-  const [settings, orders, recent] = await Promise.all([
-    getSettings().catch(() => ({})),
-    Order.find({ status: { $nin: ['cancelled', 'refunded'] } }).select('shippingFee status').lean(),
-    Order.find({ status: { $in: ['shipped', 'delivered', 'return_requested', 'returned'] } })
-      .sort({ createdAt: -1 }).limit(8)
-      .select('orderNumber shippingAddress shippingMethod shippingFee status trackingNumber courier createdAt').lean(),
-  ]);
-  const stats = {
-    shippingCollected: orders.reduce((s, o) => s + (o.shippingFee || 0), 0),
-    shippedOrDelivered: orders.filter((o) => ['shipped', 'delivered'].includes(o.status)).length,
-    awaitingShipment: orders.filter((o) => ['pending', 'confirmed', 'processing', 'packed'].includes(o.status)).length,
-    freeShippingOrders: orders.filter((o) => !o.shippingFee).length,
-    recent: ser(recent),
-  };
-  return <ShippingClient shipping={settings.shipping || {}} stats={stats} />;
+  if (error) return <AdminError error={error} />;
+  return <ShippingClient shipping={data.shipping} stats={data.stats} />;
 }

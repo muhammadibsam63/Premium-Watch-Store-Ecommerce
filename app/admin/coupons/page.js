@@ -1,11 +1,12 @@
-import { adminPage } from '../_guard';
+'use client';
+import { useAdminPage, AdminLoading } from '../_guard';
 import { DeniedPanel } from '@/components/admin/ui';
-export const dynamic = 'force-dynamic';
 import CrudManager from '@/components/admin/CrudManager';
 import Link from 'next/link';
 
-export default async function Page() {
-  const { user, denied } = await adminPage('coupons');
+export default function Page() {
+  const { user, denied, loading } = useAdminPage('coupons');
+  if (loading) return <AdminLoading />;
   if (denied) return <DeniedPanel perm="coupons" role={user.role} />;
   return (
     <CrudManager title="Coupons" eyebrow="Sales" sub="Discount codes validated at checkout against these exact rules. Product sale prices live under Discounts."

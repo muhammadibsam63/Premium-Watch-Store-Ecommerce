@@ -1,23 +1,14 @@
 import Link from 'next/link';
-import { getSessionUser, publicUser } from '@/lib/auth.js';
-import { connectDB } from '@/lib/db.js';
-import { Address } from '@/lib/models.js';
-import { serialize } from '@/lib/data.js';
-import CheckoutView from '@/components/checkout/CheckoutView.js';
+import CheckoutLoader from '@/components/checkout/CheckoutLoader.js';
 import { ToastHost } from '@/components/checkout/ui.js';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Checkout — AUREVÉ' };
 
-export default async function CheckoutPage() {
-  const user = await getSessionUser();
-  let addresses = [];
-  if (user) {
-    try {
-      await connectDB();
-      addresses = serialize(await Address.find({ userId: user._id }).sort({ isDefault: -1, createdAt: -1 }).lean());
-    } catch {}
-  }
+/* Identity + saved addresses load client-side (CheckoutLoader): the
+   session cookie belongs to the Express API domain. Guest checkout
+   is unchanged. */
+export default function CheckoutPage() {
   return (
     <>
       <ToastHost />
@@ -35,7 +26,7 @@ export default async function CheckoutPage() {
       </section>
       <section className="lx-section tight">
         <div className="container-wide">
-          <CheckoutView user={user ? publicUser(user) : null} addresses={addresses} />
+          <CheckoutLoader />
         </div>
       </section>
     </>

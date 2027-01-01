@@ -1,16 +1,4 @@
-import { connectDB } from '@/lib/db';
-import { Notification } from '@/lib/models';
-import { requireUser, apiError } from '@/lib/auth';
-export async function GET() {
-  try { const u = await requireUser(); await connectDB();
-    const notifications = await Notification.find({ userId: u._id }).sort({ createdAt: -1 }).limit(50).lean();
-    return Response.json({ notifications: JSON.parse(JSON.stringify(notifications)) });
-  } catch (e) { return apiError(e); }
-}
-export async function POST(req) {
-  try { const u = await requireUser(); const { id } = await req.json().catch(() => ({})); await connectDB();
-    if (id) await Notification.updateOne({ _id: id, userId: u._id }, { $set: { read: true } });
-    else await Notification.updateMany({ userId: u._id }, { $set: { read: true } });
-    return Response.json({ ok: true });
-  } catch (e) { return apiError(e); }
-}
+// MOVED: all backend logic now lives in backend/ (Express API: https://aureve-api.vercel.app).
+// This stub remains only because the GitHub connector cannot delete files in bulk.
+export async function GET(){return Response.json({error:'Moved to Express backend',api:'https://aureve-api.vercel.app'},{status:410});}
+export const POST=GET,PUT=GET,PATCH=GET,DELETE=GET;

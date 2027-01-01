@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Field, api, toast } from '@/components/checkout/ui.js';
+import ApiDownloadLink from '@/components/ApiDownloadLink.js';
 
 const TOGGLES = [
   ['orderUpdates', 'Order updates', 'Confirmation and status changes for orders you place.'],
@@ -100,9 +101,9 @@ export default function SettingsForm({ initial }) {
           <a className="btn btn-ghost" href="/account/profile">My Profile</a>
           <a className="btn btn-ghost" href="/account/addresses">My Addresses</a>
           <a className="btn btn-ghost" href="/account/security">Security Settings</a>
-          <a className="btn btn-ghost" href="/api/account/export" download>
+          <ApiDownloadLink className="btn btn-ghost" path="/api/account/export" filename="aureve-my-data.json">
             <i className="fa-solid fa-download" aria-hidden="true" /> Download My Data
-          </a>
+          </ApiDownloadLink>
         </div>
         <p className="acct-muted acct-small" style={{ marginBottom: 0 }}>
           The download contains your profile, orders, addresses, reviews, saved configurations and support requests as JSON.

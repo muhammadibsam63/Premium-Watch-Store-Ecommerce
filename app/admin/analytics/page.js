@@ -1,53 +1,61 @@
-import { adminPage, ser } from '../_guard';
+'use client';
+import { Suspense } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { useAdminPage, useAdminData, adminApi, fetchAllRows, AdminLoading, AdminError } from '../_guard';
 import { DeniedPanel, Empty, PageHead, RangeTabs, CsvButton, Badge } from '@/components/admin/ui';
-import { connectDB } from '@/lib/db';
-import { ActivityLog, AnalyticsEvent, Order, Coupon, Product, User } from '@/lib/models';
 import { fmtPKR, ORDER_STATUSES } from '@/lib/utils';
 
-export const dynamic = 'force-dynamic';
 const fmtDate = (d) => (d ? new Date(d).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
 
-export default async function Page({ searchParams }) {
-  const { user, denied } = await adminPage('analytics');
+function AnalyticsPage() {
+  const { user, denied, loading } = useAdminPage('analytics');
+  const sp = useSearchParams();
+  const range = ['7', '30', '90', 'all'].includes(sp?.get('range')) ? sp.get('range') : '30';
+  const { data, loading: dataLoading, error } = useAdminData(async () => {
+    const since = range === 'all' ? null : new Date(Date.now() - Number(range) * 86400000);
+    const inRange = (d) => !since || new Date(d) >= since;
+    const [summary, allOrdersRaw, catalogue, usersRaw] = await Promise.all([
+      adminApi(`/api/admin/analytics?range=${range}`),
+      // Series / top products / collections are computed from order lines
+      // and the catalogue, as the old server page did. Roles without the
+      // orders/products/users permissions get empty series, not an error.
+      fetchAllRows('/api/admin/orders').catch(() => []),
+      fetchAllRows('/api/admin/products').catch(() => []),
+      fetchAllRows('/api/admin/users').catch(() => []),
+    ]);
+    return {
+      since,
+      events: summary?.events || {},
+      topViewed: (summary?.topViewed || []).map((t) => ({ _id: t.slug, views: t.views })),
+      nameMap: Object.fromEntries((summary?.topViewed || []).map((t) => [t.slug, t.name])),
+      allOrders: allOrdersRaw.filter((o) => inRange(o.createdAt)),
+      coupons: summary?.coupons || [],
+      customerCount: summary?.customers || 0,
+      pendingCustomers: summary?.pendingCustomers || 0,
+      newCustomers: summary?.newCustomers || 0,
+      productCount: summary?.products || 0,
+      lowStock: summary?.lowStock || [],
+      recentActivity: summary?.recentActivity || [],
+      rangeCustomers: usersRaw.filter((u) => u.status !== 'pending' && inRange(u.createdAt)),
+      catalogue,
+    };
+  }, [range], !loading && !denied);
+  if (loading || dataLoading) return <AdminLoading />;
   if (denied) return <DeniedPanel perm="analytics" role={user.role} />;
-  const sp = await searchParams;
-  const range = ['7', '30', '90', 'all'].includes(sp?.range) ? sp.range : '30';
-  const since = range === 'all' ? null : new Date(Date.now() - Number(range) * 86400000);
-  await connectDB();
-  const evFilter = since ? { createdAt: { $gte: since } } : {};
-  const [byType, topViewed, allOrders, coupons, customerCount, pendingCustomers, newCustomers, productCount,
-    bestSellers, lowStock, recentActivity, rangeCustomers, catalogue] = await Promise.all([
-    AnalyticsEvent.aggregate([{ $match: evFilter }, { $group: { _id: '$type', count: { $sum: 1 } } }]),
-    AnalyticsEvent.aggregate([
-      { $match: { ...evFilter, type: 'product_view', productSlug: { $ne: null } } },
-      { $group: { _id: '$productSlug', views: { $sum: 1 } } }, { $sort: { views: -1 } }, { $limit: 10 },
-    ]),
-    Order.find(since ? { createdAt: { $gte: since } } : {}).select('total status couponCode createdAt items').lean(),
-    Coupon.find().select('code usedCount type value active').sort({ usedCount: -1 }).lean(),
-    User.countDocuments({ role: 'customer', status: { $ne: 'pending' } }),
-      User.countDocuments({ role: 'customer', status: 'pending' }),
-    User.countDocuments({ role: 'customer', status: { $ne: 'pending' }, ...(since ? { createdAt: { $gte: since } } : {}) }),
-    Product.countDocuments(),
-    Product.find({ soldCount: { $gt: 0 } }).sort({ soldCount: -1 }).limit(6)
-      .select('name slug soldCount price salePrice images stock').lean(),
-    Product.find({ $expr: { $lte: ['$stock', '$lowStockThreshold'] } })
-      .sort({ stock: 1 }).limit(10).select('name slug sku stock lowStockThreshold').lean(),
-    ActivityLog.find().sort({ createdAt: -1 }).limit(8).lean(),
-    User.find({ role: 'customer', status: { $ne: 'pending' }, ...(since ? { createdAt: { $gte: since } } : {}) })
-      .select('createdAt').lean(),
-    Product.find().select('slug name collectionSlug').lean(),
-  ]);
+  if (error) return <AdminError error={error} />;
+  const {
+    since, events, topViewed, nameMap, allOrders, coupons, customerCount,
+    pendingCustomers, newCustomers, productCount, lowStock, recentActivity,
+    rangeCustomers, catalogue,
+  } = data;
   const orders = allOrders.filter((o) => !['cancelled', 'refunded'].includes(o.status));
   const distribution = ORDER_STATUSES
     .map((status) => ({ status, count: allOrders.filter((o) => o.status === status).length }))
     .filter((r) => r.count > 0);
   const maxDist = Math.max(1, ...distribution.map((r) => r.count));
-  const events = Object.fromEntries(byType.map((r) => [r._id, r.count]));
   const views = events.product_view || 0;
   const revenue = orders.reduce((s, o) => s + (o.total || 0), 0);
-  const names = topViewed.length ? await Product.find({ slug: { $in: topViewed.map((t) => t._id) } }).select('slug name').lean() : [];
-  const nameMap = Object.fromEntries(names.map((p) => [p.slug, p.name]));
   const funnel = [
     ['Product views', views],
     ['Added to cart', events.add_to_cart || 0],
@@ -259,7 +267,7 @@ export default async function Page({ searchParams }) {
           {!lowStock.length ? <Empty text="Nothing at or below its low-stock threshold." /> : (
             <div className="table-wrap"><table className="tbl">
               <thead><tr><th>Product</th><th>SKU</th><th>Stock</th><th>Threshold</th></tr></thead>
-              <tbody>{ser(lowStock).map((p) => (
+              <tbody>{lowStock.map((p) => (
                 <tr key={p._id}><td>{p.name}</td><td>{p.sku}</td>
                   <td>{p.stock === 0 ? <span className="badge badge-red">out</span> : p.stock}</td>
                   <td>{p.lowStockThreshold}</td></tr>))}
@@ -273,7 +281,7 @@ export default async function Page({ searchParams }) {
           </div>
           {!recentActivity.length ? <Empty text="No admin activity recorded yet." /> : (
             <div className="adm-activity">
-              {ser(recentActivity).map((a) => (
+              {recentActivity.map((a) => (
                 <p key={a._id} className="adm-activity-item" style={{ margin: 0 }}>
                   <Badge value={a.action} /> <strong>{a.entity}</strong>{a.details ? ` — ${a.details}` : ''}
                   <span className="muted" style={{ display: 'block', fontSize: 12 }}>{a.actor} · {fmtDate(a.createdAt)}</span>
@@ -320,7 +328,7 @@ export default async function Page({ searchParams }) {
         {!coupons.length ? <Empty text="No coupons created yet." /> : (
           <div className="table-wrap"><table className="tbl">
             <thead><tr><th>Code</th><th>Type</th><th>Value</th><th>Times used</th><th>Active</th></tr></thead>
-            <tbody>{ser(coupons).map((c) => (
+            <tbody>{coupons.map((c) => (
               <tr key={c._id}>
                 <td>{c.code}</td><td><Badge value={c.type} /></td><td>{c.value}</td><td>{c.usedCount}</td>
                 <td>{c.active ? <span className="badge badge-green">yes</span> : <span className="badge">no</span>}</td>
@@ -330,5 +338,13 @@ export default async function Page({ searchParams }) {
         )}
       </section>
     </div>
+  );
+}
+
+export default function Page() {
+  return (
+    <Suspense fallback={<AdminLoading />}>
+      <AnalyticsPage />
+    </Suspense>
   );
 }

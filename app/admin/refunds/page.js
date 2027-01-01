@@ -1,10 +1,11 @@
-import { adminPage } from '../_guard';
+'use client';
+import { useAdminPage, AdminLoading } from '../_guard';
 import { DeniedPanel } from '@/components/admin/ui';
 import RefundsClient from '@/components/admin/RefundsClient';
-export const dynamic = 'force-dynamic';
 
-export default async function Page() {
-  const { user, denied } = await adminPage('refunds');
+export default function Page() {
+  const { user, denied, loading } = useAdminPage('refunds');
+  if (loading) return <AdminLoading />;
   if (denied) return <DeniedPanel perm="refunds" role={user.role} />;
   return <RefundsClient />;
 }

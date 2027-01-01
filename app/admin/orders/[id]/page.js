@@ -1,17 +1,20 @@
-import { notFound } from 'next/navigation';
-import { adminPage, ser } from '../../_guard';
-import { DeniedPanel } from '@/components/admin/ui';
+'use client';
+import { useParams } from 'next/navigation';
+import { useAdminPage, useAdminData, adminApi, AdminLoading, AdminError } from '../../_guard';
+import { DeniedPanel, Empty } from '@/components/admin/ui';
 import OrderDetailClient from '@/components/admin/OrderDetailClient';
-import { connectDB } from '@/lib/db';
-import { Order } from '@/lib/models';
-export const dynamic = 'force-dynamic';
 
-export default async function Page({ params }) {
-  const { user, denied } = await adminPage('orders');
+export default function Page() {
+  const { user, denied, loading } = useAdminPage('orders');
+  const { id } = useParams();
+  const { data: order, loading: dataLoading, error } = useAdminData(
+    () => adminApi(`/api/admin/orders/${id}`).catch((e) => {
+      if (e?.status === 404 || e?.status === 400) return null;
+      throw e;
+    }), [id], !loading && !denied);
+  if (loading || dataLoading) return <AdminLoading />;
   if (denied) return <DeniedPanel perm="orders" role={user.role} />;
-  const { id } = await params;
-  await connectDB();
-  const order = await Order.findById(id).lean().catch(() => null);
-  if (!order) notFound();
-  return <OrderDetailClient order={ser(order)} />;
+  if (error) return <AdminError error={error} />;
+  if (!order) return <Empty text="Order not found." />;
+  return <OrderDetailClient order={order.order || order} />;
 }

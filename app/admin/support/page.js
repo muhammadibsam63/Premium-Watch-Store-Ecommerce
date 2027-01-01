@@ -1,10 +1,11 @@
-import { adminPage } from '../_guard';
+'use client';
+import { useAdminPage, AdminLoading } from '../_guard';
 import { DeniedPanel } from '@/components/admin/ui';
 import SupportClient from '@/components/admin/SupportClient';
-export const dynamic = 'force-dynamic';
 
-export default async function Page() {
-  const { user, denied } = await adminPage('support');
+export default function Page() {
+  const { user, denied, loading } = useAdminPage('support');
+  if (loading) return <AdminLoading />;
   if (denied) return <DeniedPanel perm="support" role={user.role} />;
   return <SupportClient  />;
 }

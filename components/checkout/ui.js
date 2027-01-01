@@ -2,25 +2,15 @@
 import { useEffect, useState } from 'react';
 import { AlertCircle, Check } from 'lucide-react';
 import { fmtPKR, ORDER_FLOW } from '@/lib/utils.js';
+import { apiUrl, guestId } from '@/lib/api.js';
 
-export { fmtPKR, ORDER_FLOW };
-
-export function guestId() {
-  try {
-    let id = localStorage.getItem('aureve_guest');
-    if (!id) {
-      id = (crypto.randomUUID ? crypto.randomUUID() : 'g-' + Date.now() + '-' + Math.random().toString(36).slice(2));
-      localStorage.setItem('aureve_guest', id);
-    }
-    return id;
-  } catch { return ''; }
-}
+export { fmtPKR, ORDER_FLOW, guestId };
 
 export async function api(path, opts = {}) {
   const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
   const gid = guestId();
   if (gid) headers['x-guest-id'] = gid;
-  const res = await fetch(path, { credentials: 'same-origin', ...opts, headers });
+  const res = await fetch(apiUrl(path), { ...opts, credentials: 'include', headers });
   let data = {};
   try { data = await res.json(); } catch {}
   if (!res.ok) throw Object.assign(new Error(data.error || 'Something went wrong. Please try again.'), { status: res.status, data });

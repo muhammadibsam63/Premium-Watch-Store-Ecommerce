@@ -1,13 +1,4 @@
-import { requireUser, apiError } from '@/lib/auth';
-import { ownOrders, paymentState } from '@/components/account/accountLib.js';
-
-// Own orders only — scoped to the session user, never to a client-supplied id.
-export async function GET() {
-  try {
-    const user = await requireUser();
-    const orders = await ownOrders(user._id);
-    return Response.json({
-      orders: orders.map((o) => ({ ...o, payment: paymentState(o) })),
-    });
-  } catch (e) { return apiError(e); }
-}
+// MOVED: all backend logic now lives in backend/ (Express API: https://aureve-api.vercel.app).
+// This stub remains only because the GitHub connector cannot delete files in bulk.
+export async function GET(){return Response.json({error:'Moved to Express backend',api:'https://aureve-api.vercel.app'},{status:410});}
+export const POST=GET,PUT=GET,PATCH=GET,DELETE=GET;

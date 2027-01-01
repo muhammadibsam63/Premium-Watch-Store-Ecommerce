@@ -1,15 +1,18 @@
-import { adminPage } from '../_guard';
+'use client';
+import { useAdminPage, useAdminData, adminApi, AdminLoading, AdminError } from '../_guard';
 import { DeniedPanel } from '@/components/admin/ui';
 import CrudManager from '@/components/admin/CrudManager';
 import CustomizerBase from '@/components/admin/CustomizerBase';
 import CustomizerConfigs from '@/components/admin/CustomizerConfigs';
-import { getSettings } from '@/lib/data';
-export const dynamic = 'force-dynamic';
 
-export default async function Page() {
-  const { user, denied } = await adminPage('customizer');
+export default function Page() {
+  const { user, denied, loading } = useAdminPage('customizer');
+  const { data: settings, loading: dataLoading, error } = useAdminData(
+    async () => (await adminApi('/api/public/settings').catch(() => ({})))?.settings || {},
+    [], !loading && !denied);
+  if (loading || dataLoading) return <AdminLoading />;
   if (denied) return <DeniedPanel perm="customizer" role={user.role} />;
-  const settings = await getSettings().catch(() => ({}));
+  if (error) return <AdminError error={error} />;
   return (
     <>
     <CrudManager title="Build Your Watch" eyebrow="Catalogue"

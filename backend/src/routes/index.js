@@ -5,6 +5,9 @@ import productRoutes from './products.js';
 import catalogRoutes from './catalog.js';
 import commerceRoutes from './commerce.js';
 import adminRoutes from './admin.js';
+import adminExtraRoutes from './adminExtra.js';
+import accountRoutes from './account.js';
+import publicExtraRoutes from './publicExtra.js';
 
 const r = Router();
 r.get('/health', health);
@@ -12,5 +15,8 @@ r.use('/auth', authRoutes);
 r.use('/products', productRoutes);
 r.use('/', catalogRoutes);
 r.use('/', commerceRoutes);
+r.use('/account', accountRoutes);
+r.use('/', publicExtraRoutes);
 r.use('/admin', adminRoutes);
+r.use('/admin', adminExtraRoutes);
 export default r;

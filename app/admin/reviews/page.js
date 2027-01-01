@@ -1,17 +1,20 @@
-import { adminPage, ser } from '../_guard';
+'use client';
+import { useAdminPage, useAdminData, fetchAllRows, AdminLoading, AdminError } from '../_guard';
 import { DeniedPanel } from '@/components/admin/ui';
 import ReviewsClient from '@/components/admin/ReviewsClient';
-import { connectDB } from '@/lib/db';
-import { Review, Question } from '@/lib/models';
-export const dynamic = 'force-dynamic';
 
-export default async function Page() {
-  const { user, denied } = await adminPage('reviews');
+export default function Page() {
+  const { user, denied, loading } = useAdminPage('reviews');
+  const { data, loading: dataLoading, error } = useAdminData(async () => {
+    const reviews = await fetchAllRows('/api/admin/testimonials');
+    reviews.sort((a, b) => String(a.status).localeCompare(String(b.status))
+      || new Date(b.createdAt) - new Date(a.createdAt));
+    // No GET /api/admin/questions in the Express backend yet (PATCH/DELETE
+    // only) — questions load empty until that endpoint lands.
+    return { reviews: reviews.slice(0, 200), questions: [] };
+  }, [], !loading && !denied);
+  if (loading || dataLoading) return <AdminLoading />;
   if (denied) return <DeniedPanel perm="reviews" role={user.role} />;
-  await connectDB();
-  const [reviews, questions] = await Promise.all([
-    Review.find().sort({ status: 1, createdAt: -1 }).limit(200).lean(),
-    Question.find().sort({ status: 1, createdAt: -1 }).limit(200).lean(),
-  ]);
-  return <ReviewsClient reviews={ser(reviews)} questions={ser(questions)} />;
+  if (error) return <AdminError error={error} />;
+  return <ReviewsClient reviews={data.reviews} questions={data.questions} />;
 }

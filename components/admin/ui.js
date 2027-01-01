@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, TriangleAlert, X, ShieldCheck, ChevronLeft, ChevronRight } from 'lucide-react';
+import { apiUrl, guestHeaders } from '@/lib/api.js';
 
 /* ---------- Toast system (global event based) ---------- */
 export function toast(message, type = 'success') {
@@ -32,9 +33,14 @@ export function Toasts() {
 
 /* ---------- API helper: throws Error with server reason ---------- */
 export async function api(url, opts = {}) {
-  const res = await fetch(url, {
+  const res = await fetch(apiUrl(url), {
     method: opts.method || 'GET',
-    headers: opts.body instanceof FormData ? undefined : { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    headers: {
+      ...guestHeaders(),
+      ...(opts.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
+      ...(opts.headers || {}),
+    },
     body: opts.body == null ? undefined : (opts.body instanceof FormData ? opts.body : JSON.stringify(opts.body)),
   });
   let json = null;

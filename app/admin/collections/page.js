@@ -1,10 +1,11 @@
-import { adminPage } from '../_guard';
+'use client';
+import { useAdminPage, AdminLoading } from '../_guard';
 import { DeniedPanel } from '@/components/admin/ui';
-export const dynamic = 'force-dynamic';
 import CrudManager from '@/components/admin/CrudManager';
 
-export default async function Page() {
-  const { user, denied } = await adminPage('collections');
+export default function Page() {
+  const { user, denied, loading } = useAdminPage('collections');
+  if (loading) return <AdminLoading />;
   if (denied) return <DeniedPanel perm="collections" role={user.role} />;
   return (
     <CrudManager title="Collections" eyebrow="Catalogue" sub="Curated lines such as Emerald Royal and Heritage."
